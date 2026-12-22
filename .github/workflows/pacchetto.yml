@@ -1,0 +1,27 @@
+# Costruisce la versione web e lascia su GitHub il pacchetto del sito: la ludoteca lo prende e lo pubblica
+# sulla versione privata (Cloudflare). Niente GitHub Pages. Parte a mano o con un commit che contiene [pubblica].
+name: Pubblica
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pubblica]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica Godot 4.7 e il modello web
+        run: |
+          B=https://github.com/godotengine/godot/releases/download/4.7-stable
+          wget -q $B/Godot_v4.7-stable_linux.x86_64.zip && unzip -q Godot_v4.7-stable_linux.x86_64.zip
+          mv Godot_v4.7-stable_linux.x86_64 /tmp/godot
+          wget -q -O /tmp/t.tpz $B/Godot_v4.7-stable_export_templates.tpz
+          T=~/.local/share/godot/export_templates/4.7.stable && mkdir -p $T
+          unzip -q -j /tmp/t.tpz 'templates/web_nothreads*' -d $T
+      - run: tools/costruisci_web.sh /tmp/godot
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
