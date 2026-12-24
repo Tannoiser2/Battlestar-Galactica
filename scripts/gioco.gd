@@ -103,6 +103,18 @@ func _costruisci() -> void:
 	stato_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_child(stato_l)
 	h.add_child(Tema.bott("Vista 2D / 3D", func(): _vista(not vista2d), 170, 46))
+	var sfondo := OptionButton.new()
+	sfondo.custom_minimum_size = Vector2(165, 46)
+	sfondo.add_theme_font_size_override("font_size", 20)
+	sfondo.tooltip_text = "Sfondo illustrativo; la griglia, gli ostacoli e i bersagli di gioco rimangono invariati."
+	sfondo.add_item("2D: originale")
+	for i in MappaScansione.CENTRI.size():
+		sfondo.add_item("2D: mappa %d" % (i + 1))
+	sfondo.select(tavolo.scansione + 1)
+	sfondo.item_selected.connect(func(i):
+		tavolo.imposta_scansione(i - 1)
+		_vista(true))
+	h.add_child(sfondo)
 	h.add_child(Tema.bott("Scansioni", func(): Scansioni.apri(self, 1), 130, 46))
 	h.add_child(Tema.bott("Inquadra", func(): mondo.inquadra(); tavolo.inquadra(), 120, 46))
 	if rete.codice != "" and not ospite:

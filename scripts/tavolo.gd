@@ -1,6 +1,6 @@
 class_name Tavolo
 extends Control
-## Vista 2D: mappa di solo spazio nero, esagoni, pedine disegnate dai modelli. È il tavolo per la TV.
+## Vista 2D: griglia giocabile, pedine ed eventuale scansione illustrativa calibrata.
 signal toccato(c: Vector2i)
 var regia: Regia
 var scala := 30.0
@@ -14,6 +14,8 @@ var margini := Rect2(330, 80, 1190, 900)   # zona libera dai pannelli
 var _tasto := 0
 var _mosso := 0.0
 static var img := {}
+var scansione := -1
+var _texture_scansione: Texture2D
 
 static func pedina(n: String) -> Texture2D:
 	if not img.has(n):
@@ -30,6 +32,11 @@ func prepara(r: Regia) -> void:
 	regia.scoppio.connect(func(id, g):
 		if visible:
 			botti.append({"p": regia.dove(id)["p"], "t": 0.0, "f": [0, 0.7, 1.7, 5.0][g]}))
+
+func imposta_scansione(indice: int) -> void:
+	scansione = clampi(indice, -1, MappaScansione.CENTRI.size() - 1)
+	_texture_scansione = MappaScansione.texture(scansione)
+	queue_redraw()
 
 func inquadra() -> void:
 	var w := Hex.S3 * (Regole.W + 0.5)
@@ -75,9 +82,13 @@ func _draw() -> void:
 		var p := Vector2(rn.randf() * 44.0 - 1, rn.randf() * 27.0 - 1)
 		var f := rn.randf()
 		draw_circle(sch(p), 0.6 + f * f * 1.6, Color(0.75, 0.88, 0.95, 0.25 + 0.5 * f))
+	if _texture_scansione:
+		var centro := sch(Hex.centro(Regole.da_colonna(Regole.W / 2, Regole.H / 2)))
+		MappaScansione.disegna(self, _texture_scansione, scansione, centro, scala)
+	var colore_griglia := Color("58737c") if _texture_scansione else Color("1d3a42")
 	for r in Regole.H:
 		for c in Regole.W:
-			draw_polyline(_es(sch(Hex.centro(Regole.da_colonna(c, r))), scala), Color("1d3a42"), 1.5, true)
+			draw_polyline(_es(sch(Hex.centro(Regole.da_colonna(c, r))), scala), colore_griglia, 1.5, true)
 	for m in S["madri"]:
 		if not regia.caduti.has(m["id"]):
 			_img(m["tipo"], sch(Hex.centro(Regole.pos(m))), 60.0 * m["giro"], 16.0 * scala)

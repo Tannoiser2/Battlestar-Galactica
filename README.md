@@ -20,3 +20,7 @@ Fazioni, navi, regole, testi, suoni e grafica sono originali.
 ## Materiali consultabili (repository privato)
 
 Il menu e la partita permettono di consultare le scansioni fornite: copertina, otto pagine mappa, due schede e una tavola pedine. Le pagine sono risorse di riferimento, non la griglia giocabile. Le meccaniche e i modelli 3D di Orlo Nero rimangono invariati.
+
+### Sfondo del tavolo 2D
+
+Il selettore «2D: originale / mappa 1–8» mostra una pagina scansionata alla volta, ruotata e calibrata sulla griglia. La scansione è illustrativa e non rappresenta nuove celle bloccate o bersagli. La mappa procedurale rimane disponibile; zoom, pan, coordinate e regole sono invariati.
