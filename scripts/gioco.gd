@@ -109,7 +109,9 @@ func _costruisci() -> void:
 	sfondo.tooltip_text = "Sfondo illustrativo; la griglia, gli ostacoli e i bersagli di gioco rimangono invariati."
 	sfondo.add_item("2D: originale")
 	for i in MappaScansione.CENTRI.size():
-		sfondo.add_item("2D: mappa %d" % (i + 1))
+		sfondo.add_item("2D: pagina %d" % (i + 1))
+	sfondo.add_item("2D: settori A")
+	sfondo.add_item("2D: settori B")
 	sfondo.select(tavolo.scansione + 1)
 	sfondo.item_selected.connect(func(i):
 		tavolo.imposta_scansione(i - 1)

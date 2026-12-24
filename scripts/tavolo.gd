@@ -16,6 +16,8 @@ var _mosso := 0.0
 static var img := {}
 var scansione := -1
 var _texture_scansione: Texture2D
+var _pannelli_scansione: Array = []
+var _textures_pannelli: Array[Texture2D] = []
 
 static func pedina(n: String) -> Texture2D:
 	if not img.has(n):
@@ -34,8 +36,12 @@ func prepara(r: Regia) -> void:
 			botti.append({"p": regia.dove(id)["p"], "t": 0.0, "f": [0, 0.7, 1.7, 5.0][g]}))
 
 func imposta_scansione(indice: int) -> void:
-	scansione = clampi(indice, -1, MappaScansione.CENTRI.size() - 1)
+	scansione = clampi(indice, -1, MappaScansione.CENTRI.size() + MappaScansione.COMPOSIZIONI.size() - 1)
 	_texture_scansione = MappaScansione.texture(scansione)
+	_pannelli_scansione = MappaScansione.pannelli(scansione)
+	_textures_pannelli.clear()
+	for p in _pannelli_scansione:
+		_textures_pannelli.append(MappaScansione.texture(p["indice"]))
 	queue_redraw()
 
 func inquadra() -> void:
@@ -85,7 +91,9 @@ func _draw() -> void:
 	if _texture_scansione:
 		var centro := sch(Hex.centro(Regole.da_colonna(Regole.W / 2, Regole.H / 2)))
 		MappaScansione.disegna(self, _texture_scansione, scansione, centro, scala)
-	var colore_griglia := Color("58737c") if _texture_scansione else Color("1d3a42")
+	elif not _pannelli_scansione.is_empty():
+		MappaScansione.disegna_pannelli(self, _pannelli_scansione, _textures_pannelli, orig, scala)
+	var colore_griglia := Color("58737c") if _texture_scansione or not _pannelli_scansione.is_empty() else Color("1d3a42")
 	for r in Regole.H:
 		for c in Regole.W:
 			draw_polyline(_es(sch(Hex.centro(Regole.da_colonna(c, r))), scala), colore_griglia, 1.5, true)

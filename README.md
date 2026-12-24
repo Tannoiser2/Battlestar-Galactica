@@ -24,3 +24,5 @@ Il menu e la partita permettono di consultare le scansioni fornite: copertina, o
 ### Sfondo del tavolo 2D
 
 Il selettore «2D: originale / mappa 1–8» mostra una pagina scansionata alla volta, ruotata e calibrata sulla griglia. La scansione è illustrativa e non rappresenta nuove celle bloccate o bersagli. La mappa procedurale rimane disponibile; zoom, pan, coordinate e regole sono invariati.
+
+Le nuove opzioni «2D: settori A» e «2D: settori B» dispongono quattro pagine in settori indipendenti, calibrati, con corridoio centrale libero. Sono composizioni illustrative distinte, non ricostruzioni delle tavole originali; nessun elemento stampato modifica il terreno di gioco.
