@@ -49,7 +49,6 @@ func disegna() -> void:
 	if main.rete.carica("orlonero_partita") != "":
 		gd.add_child(Tema.bott("Continua", _continua, 150, 58))
 	gd.add_child(Tema.bott("Come si gioca", _regole, 180, 58))
-	gd.add_child(Tema.bott("Scansioni", func(): Scansioni.apri(self), 145, 58))
 	if main.rete.web:
 		gd.add_child(Tema.bott("Entra in una stanza", _entra, 230, 58))
 		gd.add_child(Tema.bott("Schermo intero", func(): main.rete.schermo_intero(), 180, 58))
@@ -187,7 +186,7 @@ func _parti() -> void:
 			n["gioc"] = gente[navi[i]["ctrl"]]
 		if navi[i]["ctrl"] == "locale":
 			solo_tel = false
-	main.avvia(R.S, {"livello": livello, "2d": solo_tel and stanza})
+	main.avvia(R.S, {"livello": livello, "2d": true})
 
 func _continua() -> void:
 	var j = JSON.parse_string(main.rete.carica("orlonero_partita"))

@@ -43,7 +43,7 @@ func avvia(m: Mondo, r: Rete, stato: Dictionary, opz := {}) -> void:
 	ospite = opz.get("ospite", false)
 	livello = opz.get("livello", 1)
 	tv = opz.get("tv", false)
-	vista2d = opz.get("2d", tv)
+	vista2d = opz.get("2d", true)
 	auto = opz.get("auto", false)
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	mouse_filter = MOUSE_FILTER_PASS
@@ -54,6 +54,7 @@ func avvia(m: Mondo, r: Rete, stato: Dictionary, opz := {}) -> void:
 	tavolo = Tavolo.new()
 	add_child(tavolo)
 	tavolo.prepara(regia)
+	tavolo.imposta_mappa(1 if stato.get("attaccante", "L") == "L" and stato.get("modo") == "assalto" else 0)
 	mondo.prepara(regia)
 	mondo.toccato.connect(_toccato)
 	tavolo.toccato.connect(_toccato)
@@ -104,20 +105,15 @@ func _costruisci() -> void:
 	h.add_child(stato_l)
 	h.add_child(Tema.bott("Vista 2D / 3D", func(): _vista(not vista2d), 170, 46))
 	var sfondo := OptionButton.new()
-	sfondo.custom_minimum_size = Vector2(165, 46)
+	sfondo.custom_minimum_size = Vector2(180, 46)
 	sfondo.add_theme_font_size_override("font_size", 20)
-	sfondo.tooltip_text = "Sfondo illustrativo; la griglia, gli ostacoli e i bersagli di gioco rimangono invariati."
-	sfondo.add_item("2D: originale")
-	for i in MappaScansione.CENTRI.size():
-		sfondo.add_item("2D: pagina %d" % (i + 1))
-	sfondo.add_item("2D: settori A")
-	sfondo.add_item("2D: settori B")
-	sfondo.select(tavolo.scansione + 1)
+	for nome in MappaScansione.NOMI:
+		sfondo.add_item("Mappa: " + nome)
+	sfondo.select(tavolo.mappa)
 	sfondo.item_selected.connect(func(i):
-		tavolo.imposta_scansione(i - 1)
+		tavolo.imposta_mappa(i)
 		_vista(true))
 	h.add_child(sfondo)
-	h.add_child(Tema.bott("Scansioni", func(): Scansioni.apri(self, 1), 130, 46))
 	h.add_child(Tema.bott("Inquadra", func(): mondo.inquadra(); tavolo.inquadra(), 120, 46))
 	if rete.codice != "" and not ospite:
 		h.add_child(Tema.bott("Codice QR", _mostra_qr, 130, 46))

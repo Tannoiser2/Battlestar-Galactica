@@ -17,12 +17,6 @@ Fazioni, navi, regole, testi, suoni e grafica sono originali.
 ## Pubblicazione
 `Actions > Pubblica`, oppure un commit con `[pubblica]`: il pacchetto resta su GitHub e la ludoteca lo carica sulla versione privata.
 
-## Materiali consultabili (repository privato)
+## Risorse visive fornite
 
-Il menu e la partita permettono di consultare le scansioni fornite: copertina, otto pagine mappa, due schede e una tavola pedine. Le pagine sono risorse di riferimento, non la griglia giocabile. Le meccaniche e i modelli 3D di Orlo Nero rimangono invariati.
-
-### Sfondo del tavolo 2D
-
-Il selettore «2D: originale / mappa 1–8» mostra una pagina scansionata alla volta, ruotata e calibrata sulla griglia. La scansione è illustrativa e non rappresenta nuove celle bloccate o bersagli. La mappa procedurale rimane disponibile; zoom, pan, coordinate e regole sono invariati.
-
-Le nuove opzioni «2D: settori A» e «2D: settori B» dispongono quattro pagine in settori indipendenti, calibrati, con corridoio centrale libero. Sono composizioni illustrative distinte, non ricostruzioni delle tavole originali; nessun elemento stampato modifica il terreno di gioco.
+La vista 2D usa due mappe complete fornite in WebP, calibrate e ruotate sul reticolo di Orlo Nero; il selettore alterna Galactica/Cylon. Le pedine sono ritagli delle immagini fornite. Il reticolo operativo, i bersagli e le sagome logiche del motore non cambiano: il disegno stampato della nave non determina i blocchi di movimento. Le zone colorate indicano le celle operative delle madri. I modelli GLB forniti sono ottimizzati per il browser; la copertina viene mostrata durante il caricamento web e all'avvio Godot.

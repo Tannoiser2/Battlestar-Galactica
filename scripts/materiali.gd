@@ -51,7 +51,33 @@ static func dai(nome: String, lato: String, roccia := false) -> ShaderMaterial:
 	cache[k] = m
 	return m
 
+## Modelli GLB forniti, mantenendo texture e materiali. Le sei classi usano i due caccia disponibili.
 static func modello(nome: String, lato: String, roccia := false) -> Node3D:
+	if not roccia:
+		var file := ""
+		if nome == "cantiere":
+			file = "galactica"
+		elif nome == "guglia":
+			file = "stazione"
+		elif nome in ["cesello", "maglio", "trivella"]:
+			file = "viper"
+		elif nome in ["eco", "canone", "requiem"]:
+			file = "horizon"
+		if not file.is_empty():
+			var percorso := "res://assets/mesh/%s.glb" % file
+			var scena: PackedScene = load(percorso)
+			if scena:
+				var radice := Node3D.new()
+				var modello_utente: Node3D = scena.instantiate()
+				radice.add_child(modello_utente)
+				if file == "stazione":
+					modello_utente.rotation_degrees.z = 90
+					modello_utente.position.y = 1.8
+				else:
+					modello_utente.rotation_degrees.y = 180
+					if file == "galactica":
+						modello_utente.position.y = 0.68
+				return radice
 	var n: Node3D = load("res://assets/modelli/%s.glb" % nome).instantiate()
 	for x in n.find_children("*", "MeshInstance3D", true, false):
 		for i in x.mesh.get_surface_count():
