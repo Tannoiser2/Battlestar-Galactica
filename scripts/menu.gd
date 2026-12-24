@@ -49,6 +49,7 @@ func disegna() -> void:
 	if main.rete.carica("orlonero_partita") != "":
 		gd.add_child(Tema.bott("Continua", _continua, 150, 58))
 	gd.add_child(Tema.bott("Come si gioca", _regole, 180, 58))
+	gd.add_child(Tema.bott("Scansioni", func(): Scansioni.apri(self), 145, 58))
 	if main.rete.web:
 		gd.add_child(Tema.bott("Entra in una stanza", _entra, 230, 58))
 		gd.add_child(Tema.bott("Schermo intero", func(): main.rete.schermo_intero(), 180, 58))

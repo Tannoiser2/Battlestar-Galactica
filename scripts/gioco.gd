@@ -103,6 +103,7 @@ func _costruisci() -> void:
 	stato_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_child(stato_l)
 	h.add_child(Tema.bott("Vista 2D / 3D", func(): _vista(not vista2d), 170, 46))
+	h.add_child(Tema.bott("Scansioni", func(): Scansioni.apri(self, 1), 130, 46))
 	h.add_child(Tema.bott("Inquadra", func(): mondo.inquadra(); tavolo.inquadra(), 120, 46))
 	if rete.codice != "" and not ospite:
 		h.add_child(Tema.bott("Codice QR", _mostra_qr, 130, 46))

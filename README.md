@@ -16,3 +16,7 @@ Fazioni, navi, regole, testi, suoni e grafica sono originali.
 
 ## Pubblicazione
 `Actions > Pubblica`, oppure un commit con `[pubblica]`: il pacchetto resta su GitHub e la ludoteca lo carica sulla versione privata.
+
+## Materiali consultabili (repository privato)
+
+Il menu e la partita permettono di consultare le scansioni fornite: copertina, otto pagine mappa, due schede e una tavola pedine. Le pagine sono risorse di riferimento, non la griglia giocabile. Le meccaniche e i modelli 3D di Orlo Nero rimangono invariati.
