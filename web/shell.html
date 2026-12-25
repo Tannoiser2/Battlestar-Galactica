@@ -16,7 +16,6 @@ body { color: #f3ead6; background: #071013; overflow: hidden; touch-action: none
 #canvas:focus { outline: none; }
 #avvio { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
   background: radial-gradient(circle at 50% 35%, #12333a, #071013 75%); z-index: 10; text-align: center; padding: 20px; }
-#avvio .copertina { max-height: 65vh; max-width: 85vw; object-fit: contain; border-radius: 2px; box-shadow: 0 12px 40px #000; }
 #avvio h1 { font-family: 'Titolo', serif; font-weight: 400; font-size: min(130px, 18vw); color: #ee7d28; margin: 0; text-shadow: 0 8px 18px #000; }
 #avvio .box { background: rgba(12,24,28,.9); border: 3px solid #a8500f; border-radius: 0; padding: 22px 34px; max-width: 640px; min-width: 260px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 #avvio p { font-size: 24px; margin: 8px 0; }
@@ -33,7 +32,7 @@ $GODOT_HEAD_INCLUDE
 <body>
 <canvas id="canvas">Il tuo browser non supporta i canvas.</canvas>
 <div id="avvio">
-  <img class="copertina" src="img/splash.webp" alt="Battlestar Galactica">
+  <h1>Orlo Nero</h1>
   <div class="box">
     <p class="piccolo">Vuoi pilotare dal telefono? <a href="telefono.html">Apri la plancia</a></p>
   </div>

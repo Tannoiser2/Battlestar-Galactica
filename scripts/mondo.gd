@@ -111,7 +111,7 @@ func prepara(reg: Regia) -> void:
 	im.surface_end()
 	var g := MeshInstance3D.new()
 	g.mesh = im
-	g.material_override = mat(Color(0.35, 0.6, 0.66, 0.2))
+	g.material_override = mat(Color(0.4, 0.66, 0.72, 0.32))
 	fissi.add_child(g)
 	for m in S["madri"]:
 		var n := Materiali.modello(m["tipo"], m["lato"])
@@ -119,6 +119,12 @@ func prepara(reg: Regia) -> void:
 		n.position = p3(Hex.centro(Regole.pos(m)))
 		n.rotation_degrees.y = -60.0 * m["giro"]
 		madri[m["id"]] = n
+		for h in m["hex"]:   # l'impronta sul tavolo: gli esagoni occupati
+			var im2 := MeshInstance3D.new()
+			im2.mesh = esagono(0.98)
+			im2.material_override = mat(Color(Tema.lato(m["lato"]), 0.13))
+			im2.position = p3(Hex.centro(Vector2i(h[0], h[1])), 0.01)
+			fissi.add_child(im2)
 	for x in S["rocce"]:
 		var h := absi(x[0] * 7 + x[1] * 13)
 		for i in 3:

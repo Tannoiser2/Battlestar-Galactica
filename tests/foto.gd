@@ -24,6 +24,7 @@ func _ready() -> void:
 	await get_tree().create_timer(0.8).timeout
 	g.piano = "AS"
 	g._pannello(); g._segni()
+	g._vista(false)
 	await foto("3_manovra3d")
 	g._vista(true)
 	await get_tree().process_frame

@@ -1,6 +1,6 @@
 class_name Tavolo
 extends Control
-## Vista 2D: le due mappe complete e le pedine scansionate, con coordinate del motore.
+## Vista 2D: mappa di solo spazio nero, esagoni, pedine disegnate dai modelli. È il tavolo per la TV.
 signal toccato(c: Vector2i)
 var regia: Regia
 var scala := 30.0
@@ -14,13 +14,30 @@ var margini := Rect2(330, 80, 1190, 900)   # zona libera dai pannelli
 var _tasto := 0
 var _mosso := 0.0
 static var img := {}
-var mappa := 0
-var _texture_mappa: Texture2D
+static var _neb: Texture2D
+
+## Nebulosa tenue di sfondo, calcolata una volta sola.
+static func nebulosa() -> Texture2D:
+	if _neb == null:
+		var a := FastNoiseLite.new()
+		a.seed = 11
+		a.frequency = 0.011
+		a.fractal_octaves = 5
+		var b := FastNoiseLite.new()
+		b.seed = 29
+		b.frequency = 0.006
+		var im := Image.create(240, 150, false, Image.FORMAT_RGB8)
+		for y in 150:
+			for x in 240:
+				var f := smoothstep(-0.05, 0.6, a.get_noise_2d(x, y)) * smoothstep(0.0, 34.0, minf(minf(x, 239 - x), minf(y, 149 - y)))   # sfuma ai bordi
+				var t := clampf(b.get_noise_2d(x, y) + 0.5, 0.0, 1.0)
+				im.set_pixel(x, y, Color("030608") + (Color("0b3338") if t < 0.5 else Color("33200f")).lerp(Color("1d2a24"), 1.0 - absf(t - 0.5) * 2.0) * f)
+		_neb = ImageTexture.create_from_image(im)
+	return _neb
 
 static func pedina(n: String) -> Texture2D:
 	if not img.has(n):
-		var p := "res://assets/skin/%s.png" % n
-		img[n] = load(p if ResourceLoader.exists(p) else "res://assets/img/%s.png" % n)
+		img[n] = load("res://assets/img/%s.png" % n)
 	return img[n]
 
 func _ready() -> void:
@@ -33,11 +50,6 @@ func prepara(r: Regia) -> void:
 	regia.scoppio.connect(func(id, g):
 		if visible:
 			botti.append({"p": regia.dove(id)["p"], "t": 0.0, "f": [0, 0.7, 1.7, 5.0][g]}))
-
-func imposta_mappa(indice: int) -> void:
-	mappa = clampi(indice, 0, 1)
-	_texture_mappa = MappaScansione.texture(mappa)
-	queue_redraw()
 
 func inquadra() -> void:
 	var w := Hex.S3 * (Regole.W + 0.5)
@@ -77,19 +89,24 @@ func _draw() -> void:
 	if regia == null:
 		return
 	var S := regia.R.S
-	if _texture_mappa:
-		var centro := sch(Hex.centro(Regole.da_colonna(Regole.W / 2, Regole.H / 2)))
-		MappaScansione.disegna(self, _texture_mappa, mappa, centro, scala)
-	# Le celle operative rimangono quelle del motore: nessuna distorsione del reticolo.
+	draw_texture_rect(nebulosa(), Rect2(sch(Vector2(-3, -3)), Vector2(48, 31) * scala), false)
+	var rn := RandomNumberGenerator.new()
+	rn.seed = 42
+	for i in 420:
+		var p := Vector2(rn.randf() * 44.0 - 1, rn.randf() * 27.0 - 1)
+		var f := rn.randf()
+		draw_circle(sch(p), 0.6 + f * f * 1.6, Color(0.75, 0.88, 0.95, 0.25 + 0.5 * f))
 	for r in Regole.H:
 		for c in Regole.W:
-			draw_polyline(_es(sch(Hex.centro(Regole.da_colonna(c, r))), scala), Color(0.28, 0.48, 0.55, 0.45), 1.2, true)
+			draw_polyline(_es(sch(Hex.centro(Regole.da_colonna(c, r))), scala), Color(0.3, 0.52, 0.58, 0.55), 1.5, true)
 	for m in S["madri"]:
 		if not regia.caduti.has(m["id"]):
+			# gli esagoni occupati sono esattamente quelli che la nave copre
 			for h in m["hex"]:
-				var p := sch(Hex.centro(Vector2i(h[0], h[1])))
-				draw_colored_polygon(_es(p, scala * 0.95).slice(0, 6), Color(Tema.lato(m["lato"]), 0.12))
-				draw_polyline(_es(p, scala * 0.95), Color(Tema.lato(m["lato"]), 0.55), 1.8, true)
+				var e := _es(sch(Hex.centro(Vector2i(h[0], h[1]))), scala * 0.99)
+				draw_colored_polygon(e.slice(0, 6), Color(Tema.lato(m["lato"]).darkened(0.75), 0.9))
+				draw_polyline(e, Color(Tema.lato(m["lato"]), 0.55), 2.0, true)
+			_img(m["tipo"], sch(Hex.centro(Regole.pos(m))), 60.0 * m["giro"], 16.0 * scala)
 			for t in ["nuclei", "torrette"]:
 				for i in 3:
 					var p := sch(Hex.centro(Regole.pos(m[t][i])))
