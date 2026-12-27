@@ -31,4 +31,4 @@ Le torrette sparano sempre da sole (nessun giocatore le comanda).
 ## Risorse visive fornite
 La vista 2D mette la mappa stampata sul foglio di ciascuna nave madre; le due immagini sono registrate sugli esagoni del motore.
 Il tasto **Scheda** mostra il foglio di volo scansionato, con danni, carburante, sistemi, equipaggio e movimenti segnati sopra.
-Le pedine sono ritagli delle immagini fornite. `assets/mesh/galactica.glb` è il modello fornito, alleggerito per il web (da 17 MB a 2 MB, 33 mila triangoli). In 3D le navi madri sono grandi quanto il disegno sulla mappa e stanno sotto il piano di volo.
+Le pedine sono ritagli delle immagini fornite. `assets/mesh/galactica.glb` è il modello fornito, alleggerito per il web (da 17 MB a 2 MB, 33 mila triangoli). In 3D le navi madri occupano le stesse caselle della mappa 2D: la base stellare Cylon è il disco della sua mappa stampata, con lo spessore.
