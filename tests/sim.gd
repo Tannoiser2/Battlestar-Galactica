@@ -18,13 +18,13 @@ func _init() -> void:
 				var o := {}
 				for n in R.vive():
 					o[n["id"]] = IA.manovra(R, n, 1, R.rng)
-					if R.percorso(n, o[n["id"]]["piano"], o[n["id"]]["boost"]).is_empty(): print('PIANO NON VALIDO ', o[n["id"]]); quit(1); return
+					if o[n["id"]].get("piano", "") != "" and R.percorso(n, o[n["id"]]["piano"], o[n["id"]]["turbo"]).is_empty(): print('PIANO NON VALIDO ', o[n["id"]]); quit(1); return
 				R.risolvi_manovra(o)
 				if R.S["fase"] == "fuoco":
 					o = {}
 					for n in R.vive(): o[n["id"]] = IA.fuoco(R, n)
 					R.risolvi_fuoco(o)
-				for n in R.vive(): if not Regole.dentro(Regole.pos(n)): print('FUORI MAPPA'); quit(1); return
+				for n in R.in_volo(): if not R.dentro(Regole.pos(n)): print('FUORI MAPPA'); quit(1); return
 				# andata e ritorno dal JSON
 				var S2 = Regole.interi(JSON.parse_string(JSON.stringify(R.S)))
 				if JSON.stringify(S2) != JSON.stringify(Regole.interi(R.S.duplicate(true))): print('JSON DIVERSO'); quit(1); return

@@ -5,7 +5,7 @@ func _ready() -> void:
 	add_child(t)
 	t.margini = Rect2(300, 84, 1250, 850)
 	t.inquadra()
-	var centro := Regole.da_colonna(Regole.W / 2, Regole.H / 2)
+	var centro := Regole.centro_foglio(0)
 	var w := Hex.centro(centro)
 	var esito := true
 	var r := Regole.new()
@@ -15,8 +15,8 @@ func _ready() -> void:
 	reg.imposta(r)
 	t.prepara(reg)
 	for i in MappaScansione.NOMI.size():
-		t.imposta_mappa(i)
-		esito = esito and t._texture_mappa != null and t._texture_mappa.get_width() > 1000
+		var tex := MappaScansione.texture(i)
+		esito = esito and tex != null and tex.get_width() > 1000
 		var p: Vector2 = MappaScansione.CENTRI[i]
 		var ra := MappaScansione.RAGGIO_PX
 		var passi := [Vector2(0, -Hex.S3 * ra), Vector2(1.5 * ra, -Hex.S3 * ra / 2), Vector2(1.5 * ra, Hex.S3 * ra / 2)]

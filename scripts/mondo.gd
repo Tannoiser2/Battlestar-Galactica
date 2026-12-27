@@ -10,6 +10,8 @@ var dist := 27.0
 var centro := Vector3.ZERO
 var navi := {}
 var madri := {}
+var rocce := {}
+var torrette := {}
 var fissi := Node3D.new()
 var segni := Node3D.new()
 var fx := Node3D.new()
@@ -96,15 +98,17 @@ func prepara(reg: Regia) -> void:
 			c.queue_free()
 	navi.clear()
 	madri.clear()
+	rocce.clear()
+	torrette.clear()
 	spari.clear()
 	var S := regia.R.S
 	var im := ImmediateMesh.new()
 	im.surface_begin(Mesh.PRIMITIVE_LINES)
 	for r in Regole.H:
-		for col in Regole.W:
+		for col in regia.R.larghezza():
 			var c := Hex.centro(Regole.da_colonna(col, r))
 			for k in 6:
-				if k < 3 or col == 0 or r == 0 or col == Regole.W - 1 or r == Regole.H - 1:
+				if k < 3 or col == 0 or r == 0 or col == regia.R.larghezza() - 1 or r == Regole.H - 1:
 					var a := PI / 6 + k * PI / 3
 					im.surface_add_vertex(p3(c + Vector2(cos(a), sin(a))))
 					im.surface_add_vertex(p3(c + Vector2(cos(a + PI / 3), sin(a + PI / 3))))
@@ -114,16 +118,25 @@ func prepara(reg: Regia) -> void:
 	g.material_override = mat(Color(0.35, 0.6, 0.66, 0.2))
 	fissi.add_child(g)
 	for m in S["madri"]:
-		var n := Materiali.modello(m["tipo"], m["lato"])
+		var n := Materiali.modello("cantiere" if m["lato"] == "L" else "guglia", m["lato"])
 		fissi.add_child(n)
 		n.position = p3(Hex.centro(Regole.pos(m)))
-		n.rotation_degrees.y = -60.0 * m["giro"]
 		madri[m["id"]] = n
+		for i in m["torrette"].size():
+			var h := MeshInstance3D.new()
+			h.mesh = esagono(0.62, 0.14)
+			h.position = p3(Hex.centro(Regole.pos(m["torrette"][i])), 0.03)
+			h.material_override = mat(Color(Tema.lato(m["lato"]), 0.9))
+			fissi.add_child(h)
+			torrette["%s:T%d" % [m["id"], i]] = h
 	for x in S["rocce"]:
 		var h := absi(x[0] * 7 + x[1] * 13)
+		var gruppo := Node3D.new()
+		fissi.add_child(gruppo)
+		rocce[Vector2i(x[0], x[1])] = gruppo
 		for i in 3:
 			var n := Materiali.modello("roccia%d" % ((h + i) % 3), "L", true)
-			fissi.add_child(n)
+			gruppo.add_child(n)
 			n.position = p3(Hex.centro(Vector2i(x[0], x[1]))) + Vector3(cos(h + i * 2.1) * 0.42, 0.25 + 0.3 * sin(h * 1.7 + i * 2.0), sin(h + i * 2.1) * 0.42)
 			n.rotation = Vector3(h, i * 2, h * 0.3)
 			n.scale = Vector3.ONE * (0.95 if i == 0 else 0.5)
@@ -195,10 +208,11 @@ func _particelle(n: int, vita: float, c: Color, dim: float, somma := true) -> CP
 	return p
 
 func inquadra() -> void:
-	centro = p3(Hex.centro(Regole.da_colonna(Regole.W / 2, Regole.H / 2)))
+	var larga: int = regia.R.larghezza() if regia else Regole.FOGLIO
+	centro = p3(Hex.centro(Regole.da_colonna(larga / 2, Regole.H / 2)))
 	giro = 90.0
 	incl = 54.0
-	dist = 47.0
+	dist = 20.0 + larga * 1.1
 	centro += Vector3(0.9, 0, 2.0)
 
 func _process(d: float) -> void:
@@ -223,6 +237,11 @@ func _process(d: float) -> void:
 		x["fumo"].emitting = o["vista"] and regia.pv.get(id, 99) <= x["max"] * 0.45
 	for id in madri:
 		madri[id].visible = not regia.caduti.has(id)
+	for id in torrette:
+		torrette[id].visible = regia.pv.get(id, 0) > 0
+	for c in rocce:
+		if rocce[c].visible and not regia.occupata() and not regia.R.roccia(c):
+			rocce[c].visible = false
 	for s in spari.duplicate():
 		s["t"] += d
 		var u: float = s["t"] / s["d"]
@@ -367,9 +386,9 @@ func segna(esag: Array, linee: Array, sagome := []) -> void:
 		n.scale = Vector3.ONE * 1.12
 
 func _limita() -> void:
-	dist = clampf(dist, 6.0, 60.0)
+	dist = clampf(dist, 6.0, 110.0)
 	incl = clampf(incl, 12.0, 89.0)
-	centro.x = clampf(centro.x, 0, 42)
+	centro.x = clampf(centro.x, 0, Hex.S3 * ((regia.R.larghezza() if regia else 20) + 2))
 	centro.z = clampf(centro.z, 0, 25)
 
 func _sposta(v: Vector2) -> void:

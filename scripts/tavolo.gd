@@ -14,8 +14,6 @@ var margini := Rect2(330, 80, 1190, 900)   # zona libera dai pannelli
 var _tasto := 0
 var _mosso := 0.0
 static var img := {}
-var mappa := 0
-var _texture_mappa: Texture2D
 
 static func pedina(n: String) -> Texture2D:
 	if not img.has(n):
@@ -34,13 +32,12 @@ func prepara(r: Regia) -> void:
 		if visible:
 			botti.append({"p": regia.dove(id)["p"], "t": 0.0, "f": [0, 0.7, 1.7, 5.0][g]}))
 
-func imposta_mappa(indice: int) -> void:
-	mappa = clampi(indice, 0, 1)
-	_texture_mappa = MappaScansione.texture(mappa)
-	queue_redraw()
+## colonne della mappa intera: un foglio nel duello, due nell'assalto, tre nella guerra
+func larghezza() -> int:
+	return regia.R.larghezza() if regia else Regole.FOGLIO
 
 func inquadra() -> void:
-	var w := Hex.S3 * (Regole.W + 0.5)
+	var w := Hex.S3 * (larghezza() + 0.5)
 	var h := 1.5 * Regole.H + 0.5
 	scala = minf(margini.size.x / w, margini.size.y / h)
 	orig = margini.position + (margini.size - Vector2(w, h) * scala) / 2 + Vector2(Hex.S3 / 2, 1) * scala
@@ -77,30 +74,32 @@ func _draw() -> void:
 	if regia == null:
 		return
 	var S := regia.R.S
-	if _texture_mappa:
-		var centro := sch(Hex.centro(Regole.da_colonna(Regole.W / 2, Regole.H / 2)))
-		MappaScansione.disegna(self, _texture_mappa, mappa, centro, scala)
+	# le mappe stampate delle due navi madri, sul loro foglio
+	for i in S["fogli"].size():
+		if S["fogli"][i] != "":
+			var q := 0 if S["fogli"][i] == "L" else 1
+			MappaScansione.disegna(self, MappaScansione.texture(q), q, sch(Hex.centro(Regole.centro_foglio(i))), scala)
 	# Le celle operative rimangono quelle del motore: nessuna distorsione del reticolo.
 	for r in Regole.H:
-		for c in Regole.W:
+		for c in larghezza():
 			draw_polyline(_es(sch(Hex.centro(Regole.da_colonna(c, r))), scala), Color(0.28, 0.48, 0.55, 0.45), 1.2, true)
 	for m in S["madri"]:
-		if not regia.caduti.has(m["id"]):
-			for h in m["hex"]:
-				var p := sch(Hex.centro(Vector2i(h[0], h[1])))
-				draw_colored_polygon(_es(p, scala * 0.95).slice(0, 6), Color(Tema.lato(m["lato"]), 0.12))
-				draw_polyline(_es(p, scala * 0.95), Color(Tema.lato(m["lato"]), 0.55), 1.8, true)
-			for t in ["nuclei", "torrette"]:
-				for i in 3:
-					var p := sch(Hex.centro(Regole.pos(m[t][i])))
-					var pv: int = regia.pv.get("%s:%s%d" % [m["id"], "N" if t == "nuclei" else "T", i], 0)
-					var c := Tema.lato(m["lato"]) if pv > 0 else Tema.ROSSO
-					draw_polyline(_es(p, scala * 0.86), Color(c, 0.9), 2.5, true)
-					if pv > 0:
-						draw_circle(p + Vector2(0, scala * 0.5), scala * 0.27, Color("071013"))
-						_scritta(str(pv), p + Vector2(0, scala * 0.5), scala * 0.42, c)
-			for h in m["hangar"]:
-				draw_polyline(_es(sch(Hex.centro(Vector2i(h[0], h[1]))), scala * 0.86), Color(Tema.GIALLO, 0.7), 2.0, true)
+		for i in m["torrette"].size():
+			var t: Dictionary = m["torrette"][i]
+			var p := sch(Hex.centro(Regole.pos(t)))
+			var pv: int = regia.pv.get("%s:T%d" % [m["id"], i], 0)
+			draw_arc(p, scala * 0.55, 0, TAU, 20, Tema.lato(m["lato"]) if pv > 0 else Tema.ROSSO, 2.5, true)
+			if pv > 0:
+				draw_line(p, p + Vector2.from_angle(deg_to_rad(Hex.angolo(t["dir"]))) * scala * 0.85, Tema.lato(m["lato"]), 3.0, true)
+		for t in m["tubi"]:
+			var p := sch(Hex.centro(Regole.pos(t)))
+			draw_polyline(_es(p, scala * 0.8), Tema.ROSSO if t["rotto"] else Color(Tema.GIALLO, 0.8), 2.0, true)
+		for b in m["baie"]:
+			for h in b["hex"]:
+				draw_polyline(_es(sch(Hex.centro(Vector2i(h[0], h[1]))), scala * 0.86), Color(0.35, 0.9, 0.5, 0.8), 2.0, true)
+			for j in b["fuochi"].size():
+				var h: Array = b["hex"][j % b["hex"].size()]
+				_img("esplosione", sch(Hex.centro(Vector2i(h[0], h[1]))), j * 40.0, scala * (1.5 if b["fuochi"][j] == 0 else 1.0))
 	for x in S["rocce"]:
 		_img("roccia%d" % (absi(x[0] * 7 + x[1] * 13) % 3), sch(Hex.centro(Vector2i(x[0], x[1]))), x[0] * 50.0, scala * 1.9)
 	for e in esag:
