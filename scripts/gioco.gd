@@ -114,6 +114,7 @@ func _costruisci() -> void:
 		tavolo.imposta_mappa(i)
 		_vista(true))
 	h.add_child(sfondo)
+	h.add_child(Tema.bott("Scheda", _mostra_scheda, 110, 46))
 	h.add_child(Tema.bott("Inquadra", func(): mondo.inquadra(); tavolo.inquadra(), 120, 46))
 	if rete.codice != "" and not ospite:
 		h.add_child(Tema.bott("Codice QR", _mostra_qr, 130, 46))
@@ -393,7 +394,7 @@ func _pannello() -> void:
 	if n["stordito"]:
 		guai.append("pilota stordito: niente boost")
 	if n["lato"] == "C":
-		guai.append("menti %d di 3" % n["menti"])
+		guai.append("Centurioni %d di 3" % n["menti"])
 	elif n["sangue"]:
 		guai.append("sangue freddo pronto")
 	pan.add_child(Tema.et("Scafo %d di %d    Calore %d di 10    Missili %d" % [n["pv"], K["scafo"], n["calore"], n["miss"]], 19))
@@ -436,7 +437,7 @@ func _pan_manovra(n: Dictionary) -> void:
 	bb.disabled = not Regole.puo_boost(n)
 	pan.add_child(bb)
 	if n["approdo"]:
-		pan.add_child(Tema.bott("Resta in cantiere e ripara", func(): piano = "H"; boost = false; _conferma(), 340))
+		pan.add_child(Tema.bott("Resta nell'hangar e ripara", func(): piano = "H"; boost = false; _conferma(), 340))
 	var h := HBoxContainer.new()
 	pan.add_child(h)
 	h.add_child(Tema.bott("Annulla", func(): piano = piano.left(-1); _pannello(); _segni(), 130, 60))
@@ -637,6 +638,18 @@ func _velo(titolo: String, testo: String, bott: Array, extra: Control = null) ->
 func _mostra_qr() -> void:
 	_velo("Entra col telefono", "Inquadra il codice, oppure apri la pagina dei telefoni e scrivi " + rete.codice + ".", [["Chiudi", _via_velo]], Riquadro.qr(rete))
 
+## La scheda di volo stampata del lato che sta giocando.
+func _mostra_scheda(lato := "") -> void:
+	if lato == "":
+		var n := R.nave(sel) if sel != "" else {}
+		lato = n.get("lato", "L")
+	var foglio := TextureRect.new()
+	foglio.texture = load("res://assets/schede/%s.webp" % ("viper" if lato == "L" else "raider"))
+	foglio.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	foglio.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	foglio.custom_minimum_size = Vector2(500, 620)
+	_velo("Scheda di volo " + ("Viper" if lato == "L" else "Cylon Raider"), "", [["Viper", _mostra_scheda.bind("L")], ["Raider", _mostra_scheda.bind("C")], ["Chiudi", _via_velo]], foglio)
+
 func _chiedi_uscita() -> void:
 	_velo("Tornare al menu?", "La partita resta salvata: la riprendi con «Continua».", [["Resta", _via_velo], ["Esci", func(): uscita.emit()]])
 
@@ -647,7 +660,7 @@ func _fine() -> void:
 	for n in R.S["navi"]:
 		if n["abbatt"]:
 			righe.append("%s: %d" % [n["nome"], n["abbatt"]])
-	_velo("Pareggio" if v == "P" else "Vince " + Regole.LATI[v], "%s, al turno %d.%s" % [str(R.S["motivo"]).capitalize().substr(0, 1) + str(R.S["motivo"]).substr(1), R.S["turno"], "\nAbbattimenti: " + ", ".join(righe) if righe else ""],
+	_velo("Pareggio" if v == "P" else "Vincono i " + Regole.LATI[v], "%s, al turno %d.%s" % [str(R.S["motivo"]).capitalize().substr(0, 1) + str(R.S["motivo"]).substr(1), R.S["turno"], "\nAbbattimenti: " + ", ".join(righe) if righe else ""],
 		[["Rivedi la battaglia", _replay], ["Menu", func(): uscita.emit()]])
 
 func _replay() -> void:

@@ -1,7 +1,7 @@
 class_name Menu
 extends Control
 ## Menu: modo, squadriglie, comandi, stanza online, regole.
-const MODI := [["duello", "Duello", "Caccia contro caccia nello spazio aperto"], ["assalto", "Assalto", "La Lega attacca la Guglia del Coro"], ["difesa", "Difesa", "Il Coro assalta il Cantiere della Lega"], ["guerra", "Guerra dell'Orlo", "Due navi madri, hangar e riparazioni"]]
+const MODI := [["duello", "Duello", "Caccia contro caccia nello spazio aperto"], ["assalto", "Assalto", "I Coloniali attaccano la base stellare Cylon"], ["difesa", "Difesa", "I Cylon assaltano la Galactica"], ["guerra", "Guerra totale", "Due navi madri, hangar e riparazioni"]]
 var main
 var modo := "duello"
 var navi := [{"lato": "L", "classe": "maglio", "ctrl": "locale"}, {"lato": "L", "classe": "cesello", "ctrl": "ia"}, {"lato": "C", "classe": "canone", "ctrl": "ia"}, {"lato": "C", "classe": "eco", "ctrl": "ia"}]
@@ -37,7 +37,7 @@ func disegna() -> void:
 		c.queue_free()
 	var h := HBoxContainer.new()
 	corpo.add_child(h)
-	var tt := Tema.et("ORLO NERO", 104, Tema.LEGA, Tema.titolo)
+	var tt := Tema.et("BATTLESTAR GALACTICA", 104, Tema.LEGA, Tema.titolo)
 	h.add_child(tt)
 	var st := Tema.et("Manovre segrete, fuoco simultaneo,\nnavi madri ai margini del buio", 25, Tema.TESTO)
 	st.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -90,7 +90,7 @@ func _squadra(l: String) -> Control:
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	v.add_child(Tema.et(Regole.LATI[l].to_upper(), 38, Tema.lato(l), Tema.titolo))
-	v.add_child(Tema.et("Minatori diventati piloti: una volta a partita ritirano un laser mancato di poco." if l == "L" else "Tre menti per nave: persa la terza, la nave si spegne.", 19, Tema.TENUE, null, 420))
+	v.add_child(Tema.et("Una volta a partita ogni pilota ritira un laser mancato di poco." if l == "L" else "Tre Centurioni per nave: perso il terzo, la nave si spegne.", 19, Tema.TENUE, null, 420))
 	var mie := navi.filter(func(n): return n["lato"] == l)
 	for n in mie:
 		var h := HBoxContainer.new()

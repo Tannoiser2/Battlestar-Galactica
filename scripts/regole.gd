@@ -1,21 +1,21 @@
 class_name Regole
 extends RefCounted
-## Le regole di Orlo Nero: stato puro (un dizionario che va e torna dal JSON), senza grafica.
+## Le regole del gioco: stato puro (un dizionario che va e torna dal JSON), senza grafica.
 ## Un turno: 1) tutti programmano in segreto; 2) le navi si muovono insieme; 3) tutti scelgono i bersagli;
 ## 4) il fuoco è simultaneo; 5) si smaltisce il calore.
 
 const W := 24
 const H := 17
 const CLASSI := {
-	"cesello": {"nome": "Cesello", "lato": "L", "scafo": 9, "spinta": 4, "laser": 2, "missili": 0, "mira": 1, "ruolo": "caccia agile, solo laser"},
-	"maglio": {"nome": "Maglio", "lato": "L", "scafo": 11, "spinta": 3, "laser": 2, "missili": 2, "mira": 0, "ruolo": "caccia tuttofare"},
-	"trivella": {"nome": "Trivella", "lato": "L", "scafo": 13, "spinta": 3, "laser": 1, "missili": 4, "mira": 0, "ruolo": "lanciamissili corazzato"},
-	"eco": {"nome": "Eco", "lato": "C", "scafo": 9, "spinta": 4, "laser": 2, "missili": 0, "mira": 1, "ruolo": "scheggia veloce, solo laser"},
-	"canone": {"nome": "Canone", "lato": "C", "scafo": 11, "spinta": 3, "laser": 2, "missili": 2, "mira": 0, "ruolo": "equilibrato"},
-	"requiem": {"nome": "Requiem", "lato": "C", "scafo": 13, "spinta": 3, "laser": 1, "missili": 4, "mira": 0, "ruolo": "portatore di missili"},
+	"cesello": {"nome": "Viper MK I", "lato": "L", "scafo": 9, "spinta": 4, "laser": 2, "missili": 0, "mira": 1, "ruolo": "caccia agile, solo laser"},
+	"maglio": {"nome": "Viper MK II", "lato": "L", "scafo": 11, "spinta": 3, "laser": 2, "missili": 2, "mira": 0, "ruolo": "caccia tuttofare"},
+	"trivella": {"nome": "Viper MK III", "lato": "L", "scafo": 13, "spinta": 3, "laser": 1, "missili": 4, "mira": 0, "ruolo": "lanciamissili corazzato"},
+	"eco": {"nome": "Raider MK I", "lato": "C", "scafo": 9, "spinta": 4, "laser": 2, "missili": 0, "mira": 1, "ruolo": "scheggia veloce, solo laser"},
+	"canone": {"nome": "Raider MK II", "lato": "C", "scafo": 11, "spinta": 3, "laser": 2, "missili": 2, "mira": 0, "ruolo": "equilibrato"},
+	"requiem": {"nome": "Raider MK III", "lato": "C", "scafo": 13, "spinta": 3, "laser": 1, "missili": 4, "mira": 0, "ruolo": "portatore di missili"},
 }
-const NOMI := {"L": ["Ruggine", "Lanterna", "Cardine", "Ghisa", "Bullone", "Fuliggine"], "C": ["Prima Voce", "Terza Minore", "Sussurro", "Bordone", "Controcanto", "Ultima Nota"]}
-const LATI := {"L": "Lega dell'Orlo", "C": "Il Coro"}
+const NOMI := {"L": ["Blu 1", "Blu 2", "Blu 3", "Blu 4", "Blu 5", "Blu 6"], "C": ["Centurione 1", "Centurione 2", "Centurione 3", "Centurione 4", "Centurione 5", "Centurione 6"]}
+const LATI := {"L": "Coloniali", "C": "Cylon"}
 const MOSSE := {"A": 1, "S": 1, "D": 1, "X": 2, "Y": 2, "L": 2, "R": 2}
 const SEZIONI := {1: "scafo", 2: "scafo", 3: "motori", 4: "armi", 5: "sensori", 6: "cabina"}
 const CALORE_MAX := 10
@@ -428,7 +428,7 @@ func risolvi_fuoco(ordini: Dictionary) -> void:
 		t["dadi"] = [d6(), d6()]
 		t["ok"] = 1 if t["dadi"][0] + t["dadi"][1] >= t["s"] else 0
 		if not t["ok"]:
-			# sangue freddo dei piloti della Lega: una volta a partita ritirano un laser mancato di poco
+			# sangue freddo dei piloti Coloniali: una volta a partita ritirano un laser mancato di poco
 			var n := nave(t["da"])
 			if not n.is_empty() and n["lato"] == "L" and n["sangue"] and t["dadi"][0] + t["dadi"][1] >= t["s"] - 2:
 				n["sangue"] = 0

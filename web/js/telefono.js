@@ -5,7 +5,7 @@ const app = document.getElementById('app');
 const q = new URLSearchParams(location.search);
 const DIR = [[1, 0], [0, 1], [-1, 1], [-1, 0], [0, -1], [1, -1]], S3 = Math.sqrt(3), W = 24, H = 17;
 const COSTO = { A: 1, S: 1, D: 1, X: 2, Y: 2, L: 2, R: 2 };
-const K = { cesello: ['Cesello', 9, 4], maglio: ['Maglio', 11, 3], trivella: ['Trivella', 13, 3], eco: ['Eco', 9, 4], canone: ['Canone', 11, 3], requiem: ['Requiem', 13, 3] };
+const K = { cesello: ['Viper MK I', 9, 4], maglio: ['Viper MK II', 11, 3], trivella: ['Viper MK III', 13, 3], eco: ['Raider MK I', 9, 4], canone: ['Raider MK II', 11, 3], requiem: ['Raider MK III', 13, 3] };
 const COL = { L: '#ee7d28', C: '#4fd6b4' };
 const ICO = { A: 'M23 40V14M14 20L23 8L32 20', S: 'M27 40V24L12 14M23 8L9 12L13 26', D: 'M19 40V24L34 14M23 8L37 12L33 26', X: 'M33 40V16L24 9L15 16V28M7 22L14 33L23 24', Y: 'M13 40V16L22 9L31 16V28M39 22L32 33L23 24', L: 'M32 40V28L14 20V12M6 17L14 5L22 17', R: 'M14 40V28L32 20V12M24 17L32 5L40 17', V: 'M12 40V16L23 7L34 16V32M26 26L34 38L42 26' };
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -13,7 +13,7 @@ let rete, codice = (q.get('s') || '').toUpperCase(), S = null, fatte = new Set()
 let sel = '', piano = '', boost = false, fuoco = { laser: '', missile: '' }, fermo = 0, conn = true;
 
 function entra(msg = '') {
-  app.innerHTML = `<h1 class="g">Orlo Nero</h1><p class="t" style="text-align:center">La plancia del pilota</p>
+  app.innerHTML = `<h1 class="g">Battlestar Galactica</h1><p class="t" style="text-align:center">La plancia del pilota</p>
   <input id="nome" maxlength="16" placeholder="Il tuo nome" value="${esc(leggi('orlonero_nome'))}"><input id="cod" maxlength="4" placeholder="Codice della stanza" value="${esc(codice)}" autocapitalize="characters">
   <button class="ok" id="entra">A bordo</button><p id="m" style="text-align:center">${esc(msg)}</p>`;
   document.getElementById('entra').onclick = vai;
