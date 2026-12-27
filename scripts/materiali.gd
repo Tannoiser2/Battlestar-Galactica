@@ -53,12 +53,13 @@ static func dai(nome: String, lato: String, roccia := false) -> ShaderMaterial:
 
 ## Modelli GLB forniti, mantenendo texture e materiali. Le sei classi usano i due caccia disponibili.
 static func modello(nome: String, lato: String, roccia := false) -> Node3D:
+	# la base stellare è il disegno della sua mappa, con lo spessore: coincide per forza con torrette e tubi
+	if nome == "guglia":
+		return _base_stellare()
 	if not roccia:
 		var file := ""
 		if nome == "cantiere":
 			file = "galactica"
-		elif nome == "guglia":
-			file = "stazione"
 		elif nome in ["cesello", "maglio", "trivella"]:
 			file = "viper"
 		elif nome in ["eco", "canone", "requiem"]:
@@ -70,14 +71,12 @@ static func modello(nome: String, lato: String, roccia := false) -> Node3D:
 				var radice := Node3D.new()
 				var modello_utente: Node3D = scena.instantiate()
 				radice.add_child(modello_utente)
-				# le navi madri sono grandi quanto il disegno sulla mappa e stanno sotto il piano di volo
-				if file == "stazione":
-					modello_utente.rotation_degrees.z = 90
-					_stendi(modello_utente, 19.0)
-				elif file == "galactica":
-					modello_utente.rotation_degrees.y = 180   # prua verso est, come sulla mappa
-					_stendi(modello_utente, 25.0)
-				else:
+				# il muso di tutte le navi guarda +x, come sulla mappa
+				if file == "galactica":
+					# grande quanto il disegno; schiacciata perché in prospettiva non scivoli via dalle sue caselle
+					modello_utente.rotation_degrees.y = 180
+					_stendi(modello_utente, 25.0, 0.3, 1.18)   # 1.18: le capsule sopra i tubi disegnati
+				elif file == "viper":
 					modello_utente.rotation_degrees.y = 180
 				return radice
 	var n: Node3D = load("res://assets/modelli/%s.glb" % nome).instantiate()
@@ -87,10 +86,10 @@ static func modello(nome: String, lato: String, roccia := false) -> Node3D:
 	return n
 
 ## Scala il modello fino a `lungo` unità in pianta, lo centra e ne porta la cima appena sotto il tavolo.
-static func _stendi(m: Node3D, lungo: float) -> void:
+static func _stendi(m: Node3D, lungo: float, alto := 1.0, largo := 1.0) -> void:
 	var box := _ingombro(m, m.transform)
 	var k := lungo / maxf(box.size.x, box.size.z)
-	m.scale *= k
+	m.scale *= Vector3(k, k * alto, k * largo)
 	box = _ingombro(m, m.transform)
 	m.position -= Vector3(box.get_center().x, box.end.y + 0.05, box.get_center().z)
 
@@ -104,3 +103,63 @@ static func _ingombro(n: Node, t: Transform3D) -> AABB:
 			if b.size != Vector3.ZERO:
 				box = b if box.size == Vector3.ZERO else box.merge(b)
 	return box
+
+static func _base_stellare() -> Node3D:
+	var tex := MappaScansione.texture(1)
+	var c: Vector2 = MappaScansione.CENTRI[1]
+	var radice := Node3D.new()
+	var punto := func(px: Vector2, y: float) -> Vector3:
+		var v := MappaScansione.offset_mondo(1, px)
+		return Vector3(v.x, y, v.y)
+	var giro := func(k: int, r: float) -> Vector2:
+		return c + Vector2.from_angle(TAU * k / 64.0) * r
+	# la faccia di sopra: il disco stampato e le due bocche dei tubi
+	var sopra := SurfaceTool.new()
+	sopra.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var facce := []
+	for k in 64:
+		facce.append([c, giro.call(k, 445.0), giro.call(k + 1, 445.0)])
+	for y in [[370.0, 410.0], [1280.0, 1320.0]]:
+		var a := Vector2(565, y[0])
+		var b := Vector2(685, y[0])
+		var d := Vector2(565, y[1])
+		var e := Vector2(685, y[1])
+		facce.append([a, b, e])
+		facce.append([a, e, d])
+	for f in facce:
+		for px in f:
+			sopra.set_uv(px / tex.get_size())
+			sopra.add_vertex(punto.call(px, -0.05))
+	var disegno := StandardMaterial3D.new()
+	disegno.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	disegno.albedo_texture = tex
+	disegno.albedo_color = Color(0.8, 0.83, 0.86)
+	disegno.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var m := MeshInstance3D.new()
+	m.mesh = sopra.commit()
+	m.material_override = disegno
+	radice.add_child(m)
+	# il corpo: due dischi uno sull'altro, uniti dal fusto
+	var sotto := SurfaceTool.new()
+	sotto.begin(Mesh.PRIMITIVE_TRIANGLES)
+	sotto.set_smooth_group(-1)
+	var profilo := [[445.0, -0.05], [445.0, -0.35], [180.0, -0.8], [110.0, -1.2], [360.0, -1.45], [360.0, -1.65], [0.0, -2.0]]
+	for i in profilo.size() - 1:
+		var su: Array = profilo[i]
+		var giu: Array = profilo[i + 1]
+		for k in 64:
+			var v := [punto.call(giro.call(k, su[0]), su[1]), punto.call(giro.call(k + 1, su[0]), su[1]),
+				punto.call(giro.call(k + 1, giu[0]), giu[1]), punto.call(giro.call(k, giu[0]), giu[1])]
+			for j in [0, 1, 2, 0, 2, 3]:
+				sotto.add_vertex(v[j])
+	sotto.generate_normals()
+	var scafo := StandardMaterial3D.new()
+	scafo.albedo_color = Color("8d949b")
+	scafo.metallic = 0.3
+	scafo.roughness = 0.55
+	scafo.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var n := MeshInstance3D.new()
+	n.mesh = sotto.commit()
+	n.material_override = scafo
+	radice.add_child(n)
+	return radice

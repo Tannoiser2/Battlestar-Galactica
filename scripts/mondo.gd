@@ -129,6 +129,19 @@ func prepara(reg: Regia) -> void:
 			h.material_override = mat(Color(Tema.lato(m["lato"]), 0.9))
 			fissi.add_child(h)
 			torrette["%s:T%d" % [m["id"], i]] = h
+		# le stesse caselle segnate in 2D: tubi di lancio e baie d'atterraggio
+		var caselle := []
+		for t in m["tubi"]:
+			caselle.append([Regole.pos(t), Color(Tema.ROSSO if t["rotto"] else Tema.GIALLO, 0.8), 0.78])
+		for b in m["baie"]:
+			for x in b["hex"]:
+				caselle.append([Vector2i(x[0], x[1]), Color(0.35, 0.9, 0.5, 0.8), 0.86])
+		for x in caselle:
+			var h := MeshInstance3D.new()
+			h.mesh = esagono(x[2], 0.09)
+			h.position = p3(Hex.centro(x[0]), 0.02)
+			h.material_override = mat(x[1])
+			fissi.add_child(h)
 	for x in S["rocce"]:
 		var h := absi(x[0] * 7 + x[1] * 13)
 		var gruppo := Node3D.new()
