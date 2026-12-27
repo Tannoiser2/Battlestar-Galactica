@@ -139,17 +139,17 @@ window.FR = {
   },
   // copia del salvataggio su Firebase, legata a questo browser
   async salvaRemoto(v) {
-    try { await pronta(); await rete.set(`orlonero/salvataggi/${rete.uid}`, v ? { stato: v } : null); } catch (e) { console.warn('salvataggio remoto', e); }
+    try { await pronta(); await rete.set(`battlestar/salvataggi/${rete.uid}`, v ? { stato: v } : null); } catch (e) { console.warn('salvataggio remoto', e); }
   },
-  // campionati: orlonero/campagne/<codice di 6 lettere>, li riprende chiunque abbia il codice
+  // campionati: battlestar/campagne/<codice di 6 lettere>, li riprende chiunque abbia il codice
   async salvaCampionato(codice, v) {
-    try { await pronta(); await rete.set(`orlonero/campagne/${codice}`, { dati: v, quando: Date.now() }); } catch (e) { console.warn('campionato online', e); }
+    try { await pronta(); await rete.set(`battlestar/campagne/${codice}`, { dati: v, quando: Date.now() }); } catch (e) { console.warn('campionato online', e); }
   },
   async caricaCampionato(codice) {
-    try { await pronta(); const v = await rete.get(`orlonero/campagne/${codice}`); coda.push({ e: 'campionato', codice, dati: v?.dati || '' }); }
+    try { await pronta(); const v = await rete.get(`battlestar/campagne/${codice}`); coda.push({ e: 'campionato', codice, dati: v?.dati || '' }); }
     catch (e) { console.warn(e); coda.push({ e: 'campionato', codice, dati: '', errore: true }); }
   },
   async caricaRemoto() {
-    try { await pronta(); const v = await rete.get(`orlonero/salvataggi/${rete.uid}`); coda.push({ e: 'salvataggio', j: v?.stato || '' }); } catch (e) { console.warn(e); }
+    try { await pronta(); const v = await rete.get(`battlestar/salvataggi/${rete.uid}`); coda.push({ e: 'salvataggio', j: v?.stato || '' }); } catch (e) { console.warn(e); }
   },
 };

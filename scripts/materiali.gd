@@ -38,8 +38,8 @@ static func dai(nome: String, lato: String, roccia := false) -> ShaderMaterial:
 	m.shader = Shader.new()
 	var luce := nome in ["luce", "motore", "vetro"]
 	m.shader.code = COD_LUCE if luce else COD
-	var L := {"scafo": Color("8c8471"), "scuro": Color("23292d"), "accento": Color("c9601a"), "luce": Color("f0b765"), "vetro": Color("5a8791"), "motore": Color("ff9b4a")}
-	var C := {"corallo": Color("7fa394"), "scuro": Color("173a3a"), "luce": Color("8af0cf"), "vetro": Color("2f9f8a"), "motore": Color("66e8c8"), "scafo": Color("7fa394"), "accento": Color("b8574f")}
+	var L := {"scafo": Color("a7a69f"), "scuro": Color("2a2d33"), "accento": Color("c9601a"), "luce": Color("f0b765"), "vetro": Color("5a8791"), "motore": Color("ff9b4a")}
+	var C := {"scafo": Color("8e9196"), "scuro": Color("23252a"), "luce": Color("ff4a3a"), "vetro": Color("5a5f66"), "motore": Color("ff5a3a"), "accento": Color("b8574f")}
 	m.set_shader_parameter("colore", Color("5c5650") if roccia else (L if lato == "L" else C).get(nome, Color.GRAY))
 	if luce:
 		m.set_shader_parameter("forza", 0.95)
@@ -51,56 +51,24 @@ static func dai(nome: String, lato: String, roccia := false) -> ShaderMaterial:
 	cache[k] = m
 	return m
 
-## Modelli GLB forniti, mantenendo texture e materiali. Le sei classi usano i due caccia disponibili.
+## Modelli GLB forniti, con le loro texture: il Viper e il Raider Cylon (le tre versioni hanno la stessa miniatura).
 static func modello(nome: String, lato: String, roccia := false) -> Node3D:
 	if not roccia:
 		var file := ""
-		if nome == "cantiere":
-			file = "galactica"
-		elif nome == "guglia":
-			file = "stazione"
-		elif nome in ["cesello", "maglio", "trivella"]:
+		if nome.begins_with("viper"):
 			file = "viper"
-		elif nome in ["eco", "canone", "requiem"]:
+		elif nome.begins_with("raider"):
 			file = "horizon"
 		if not file.is_empty():
-			var percorso := "res://assets/mesh/%s.glb" % file
-			var scena: PackedScene = load(percorso)
+			var scena: PackedScene = load("res://assets/mesh/%s.glb" % file)
 			if scena:
 				var radice := Node3D.new()
 				var modello_utente: Node3D = scena.instantiate()
 				radice.add_child(modello_utente)
-				# le navi madri sono grandi quanto il disegno sulla mappa e stanno sotto il piano di volo
-				if file == "stazione":
-					modello_utente.rotation_degrees.z = 90
-					_stendi(modello_utente, 19.0)
-				elif file == "galactica":
-					modello_utente.rotation_degrees.y = 180   # prua verso est, come sulla mappa
-					_stendi(modello_utente, 25.0)
-				else:
-					modello_utente.rotation_degrees.y = 180
+				modello_utente.rotation_degrees.y = 180
 				return radice
 	var n: Node3D = load("res://assets/modelli/%s.glb" % nome).instantiate()
 	for x in n.find_children("*", "MeshInstance3D", true, false):
 		for i in x.mesh.get_surface_count():
 			x.set_surface_override_material(i, dai(x.mesh.surface_get_material(i).resource_name, lato, roccia))
 	return n
-
-## Scala il modello fino a `lungo` unità in pianta, lo centra e ne porta la cima appena sotto il tavolo.
-static func _stendi(m: Node3D, lungo: float) -> void:
-	var box := _ingombro(m, m.transform)
-	var k := lungo / maxf(box.size.x, box.size.z)
-	m.scale *= k
-	box = _ingombro(m, m.transform)
-	m.position -= Vector3(box.get_center().x, box.end.y + 0.05, box.get_center().z)
-
-static func _ingombro(n: Node, t: Transform3D) -> AABB:
-	var box := AABB()
-	if n is MeshInstance3D:
-		box = t * n.mesh.get_aabb()
-	for c in n.get_children():
-		if c is Node3D:
-			var b := _ingombro(c, t * c.transform)
-			if b.size != Vector3.ZERO:
-				box = b if box.size == Vector3.ZERO else box.merge(b)
-	return box

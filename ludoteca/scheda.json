@@ -1,9 +1,9 @@
 {
   "titolo": "Battlestar Galactica",
-  "sottotitolo": "duelli di caccia ai margini del buio",
-  "descrizione": "Combattimento tra caccia a manovre segrete e simultanee: i Viper Coloniali contro i Raider Cylon, la Galactica e la base stellare con torrette, tubi di lancio e baie, e la scheda di volo stampata che si compila da sola. Duello, assalto, difesa e guerra. Tavolo 3D e 2D, contro il computer, sullo stesso schermo, online o dai telefoni con il QR code e la TV come tavolo.",
+  "sottotitolo": "Viper contro Raider, il gioco FASA del 1979",
+  "descrizione": "Il gioco di combattimento fra caccia stellari della FASA (1979) con le regole originali: manovre segrete, fuoco simultaneo, la ruota dei danni della scheda di gioco, carburante, asteroidi, torrette, baie e tubi di lancio di Battlestar Galactica e Base Stella. Duello, attacco alla nave base e campagna su tre fogli, con le mappe e le pedine originali in 2D e le miniature in 3D. Contro il computer, sullo stesso schermo, online o dai telefoni con il QR code.",
   "online": true,
-  "sezione": "originale",
+  "sezione": "conversione",
   "ordine": 48,
   "generi": [
     "Fantascienza"

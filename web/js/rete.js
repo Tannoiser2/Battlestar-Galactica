@@ -1,6 +1,6 @@
 // Collegamento tra la schermo del tabellone e i telefoni dei giocatori.
 // Due motori con la stessa interfaccia:
-//  - Firebase Realtime Database (progetto condiviso della ludoteca, radice "orlonero")
+//  - Firebase Realtime Database (progetto condiviso della ludoteca, radice "battlestar")
 //  - "locale": schede dello stesso browser collegate con BroadcastChannel (solo per prove: ?rete=locale)
 
 const FIREBASE = {
@@ -9,7 +9,7 @@ const FIREBASE = {
   databaseURL: 'https://flammerouge-f8669-default-rtdb.europe-west1.firebasedatabase.app',
   projectId: 'flammerouge-f8669',
 };
-export const RADICE = 'orlonero/rooms';
+export const RADICE = 'battlestar/rooms';
 
 // ---------------------------------------------------------------- Firebase
 class ReteFirebase {
@@ -75,7 +75,7 @@ class ReteLocale {
     let uid = sessionStorage.getItem('fd_uid_locale');
     if (!uid) { uid = 'u' + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('fd_uid_locale', uid); }
     this.uid = uid;
-    this.canale = new BroadcastChannel('orlonero-locale');
+    this.canale = new BroadcastChannel('battlestar-locale');
     this.canale.onmessage = (e) => this.ricevi(e.data);
     // chiede l'albero alle altre schede
     await new Promise((ok) => {

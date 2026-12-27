@@ -1,34 +1,35 @@
 # Battlestar Galactica
 
-Il gioco da tavolo *Battlestar Galactica* (FASA, 1979) giocato con le sue regole: si scrivono i movimenti in segreto, si vola insieme, si spara insieme.
-Nomi, copertina, mappe, pedine e schede di volo vengono dalle scansioni in `assets/scansioni`.
+Versione digitale del gioco da tavolo **Battlestar Galactica, a Game of Starfighter Combat** (FASA, 1979),
+con le regole originali: Viper coloniali contro Raider Cylon.
 
-- **Modi**: Duello, Assalto, Difesa, Guerra totale (due navi madri).
+- **Giochi**: Duello tra caccia (un foglio di stelle), Attacco alla Base Stella, Difesa del Galactica,
+  Campagna (tre fogli, due navi base, decolli, atterraggi, riparazioni).
+- **Regole**: manovre segrete e movimento simultaneo (avanti, virate dolci e strette, turbo), carburante,
+  arco di tiro su tre file, soglie con la base d'arma, distanza, turbo e bersagli multipli; la tabella dei danni
+  con dado rosso e bianco, la ruota della scheda di gioco (fusoliera, motori, puntamento, rotta, abitacolo) con il
+  danno che gira in senso orario; pilota ferito, svenuto, supporto vitale; i tre Cylon (pilota, mitragliere, riserva)
+  disturbati, danneggiati, distrutti e sostituiti; restrizioni di sterzo, stabilizzatore, velocità bloccata, mezza
+  velocità, turbo guasto; asteroidi (urti, schermo al tiro, siluri che li distruggono); torrette delle navi base
+  (2 laser, gittata 8), incendi di tubi e baie, spegnimento, riparazioni, decolli e atterraggi; regole avanzate con
+  tiri di abilità e piloti esperti.
 - **Comandi**: stesso schermo, computer (recluta, veterano, asso), stanza online, telefoni con QR code.
-- **Viste**: tavolo 3D e tavolo 2D (per la TV); replay finale continuo.
-- **Salvataggi**: nel browser e su Firebase (`orlonero/salvataggi/<uid>`); stanze in `orlonero/rooms` (regola comune della ludoteca).
+- **Viste**: tavolo 2D con le mappe e le pedine originali (per la TV) e tavolo 3D con le miniature; replay continuo.
+- **Salvataggi**: nel browser e su Firebase (`battlestar/salvataggi/<uid>`); stanze in `battlestar/rooms`
+  (regola comune della ludoteca).
 
 ## Struttura
-- `scripts/regole.gd` regole senza grafica, `basi.gd` le due navi madri lette dalle mappe, `scheda.gd` la scheda di volo compilata, `ia.gd` computer, `regia.gd` tempo di animazioni e replay, `mondo.gd` 3D, `tavolo.gd` 2D, `gioco.gd` partita, `menu.gd` menu e stanza.
-- `web/` pagina dei telefoni e collegamento a Firebase.
-- `tools/modella_navi.py` genera i modelli GLB; `tools/foto_pedine.tscn` le pedine 2D; `tools/controlla_glifi.py` controlla i font.
+- `scripts/regole.gd` regole senza grafica, `ia.gd` computer, `regia.gd` tempo di animazioni e replay,
+  `mondo.gd` 3D, `tavolo.gd` 2D, `scheda.gd` la scheda di gioco del pilota, `gioco.gd` partita, `menu.gd` menu e stanza.
+- `assets/dati/navi_madri.json`: scafi, torrette, tubi e baie delle due navi base, letti sulle mappe stampate.
+- `assets/mappe/foglio_*.webp`: i fogli stampati già registrati sul reticolo; `assets/pedine/`: le pedine originali.
+- `web/` pagina dei telefoni (riceve da chi ospita i piani validi e i bersagli) e collegamento a Firebase.
 - `tests/sim.gd` partite automatiche, `tests/foto.tscn` schermate, `tests/browser.mjs` TV + telefono + ospite.
 
 ## Pubblicazione
 `Actions > Pubblica`, oppure un commit con `[pubblica]`: il pacchetto resta su GitHub e la ludoteca lo carica sulla versione privata.
 
-## Regole: scelte dove il regolamento non basta
-- Asteroidi: il testo dice sia +1 sia −1 al tiro; qui è +1 (più difficile).
-- Siluri: vale la tabella (gittata 7 per MK II, 10 per MK III), non il passo che dice 8.
-- Torrette a distanza 6: il «1» stampato è un refuso, qui è 10.
-- Seconda fiamma temporanea nella stessa baia: diventa permanente la seconda.
-- Posizioni di torrette, tubi e baie: lette a occhio dalle mappe (`scripts/basi.gd`).
-- I disturbi e i blocchi durano un turno (regole base).
-
-Non ci sono ancora: abilità di pilotaggio e mira, caccia familiare, campagna fra più partite, radio.
-Le torrette sparano sempre da sole (nessun giocatore le comanda).
-
-## Risorse visive fornite
-La vista 2D mette la mappa stampata sul foglio di ciascuna nave madre; le due immagini sono registrate sugli esagoni del motore.
-Il tasto **Scheda** mostra il foglio di volo scansionato, con danni, carburante, sistemi, equipaggio e movimenti segnati sopra.
-Le pedine sono ritagli delle immagini fornite. `assets/mesh/galactica.glb` è il modello fornito, alleggerito per il web (da 17 MB a 2 MB, 33 mila triangoli). In 3D le navi madri sono grandi quanto il disegno sulla mappa e stanno sotto il piano di volo.
+## Materiale
+Le scansioni originali (regolamento, mappe, pedine, schede Viper e Cylon) sono in `Ludoteca/Battlestar Galactica`
+sul disco esterno. Il file `assets/mesh/galactica.glb` è troncato (mancano indici e texture): per ora il
+Galactica nel 3D è il disegno della mappa stampata, con le torrette in rilievo.

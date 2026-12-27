@@ -107,7 +107,7 @@ func scarica(nome: String, testo: String) -> String:
 		return ProjectSettings.globalize_path(percorso)
 	return ""
 
-## Copia del salvataggio su Firebase (orlonero/salvataggi/<uid>).
+## Copia del salvataggio su Firebase (battlestar/salvataggi/<uid>).
 func salva_remoto(v: String) -> void:
 	if fr:
 		fr.salvaRemoto(v)
@@ -117,7 +117,7 @@ func salva_stanza(v: String) -> void:
 	if fr:
 		fr.salvaStanza(v)
 
-## Il campionato online (orlonero/campagne/<codice>): si riprende da qualsiasi dispositivo con il codice.
+## Il campionato online (battlestar/campagne/<codice>): si riprende da qualsiasi dispositivo con il codice.
 func salva_campionato(codice: String, v: String) -> void:
 	if fr:
 		fr.salvaCampionato(codice, v)

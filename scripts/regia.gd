@@ -31,15 +31,16 @@ func imposta(reg: Regole) -> void:
 	urti.clear()
 	caduti.clear()
 	_occupata = false
+	pv.clear()
 	for n in R.S["navi"]:
-		pv[n["id"]] = n["pv"]
+		pv[n["id"]] = Regole.fusoliera(n)
 		if not n["viva"]:
 			caduti[n["id"]] = true
 	for m in R.S["madri"]:
 		if not m["viva"]:
 			caduti[m["id"]] = true
 		for i in m["torrette"].size():
-			pv["%s:T%d" % [m["id"], i]] = m["torrette"][i]["pv"]
+			pv["%s:T%d" % [m["id"], i]] = m["torrette"][i]["laser"]
 
 func occupata() -> bool:
 	return _occupata
@@ -55,8 +56,7 @@ func manovra() -> void:
 
 func _metti_urti(k: int) -> void:
 	for u in R.S["storia"][k]["urti"]:
-		if u["causa"] == "roccia":
-			urti.append([k + float(u["quando"]) * 0.98, u])
+		urti.append([k + float(u.get("quando", 1.0)) * 0.98, u])
 
 func fuoco() -> void:
 	_occupata = true
@@ -75,11 +75,8 @@ func avvia_replay() -> void:
 	coda.clear()
 	attivi.clear()
 	urti.clear()
-	for n in R.S["navi"]:
-		pv[n["id"]] = Regole.CLASSI[n["classe"]]["scafo"]
 	for k in pv:
-		if ":" in k:
-			pv[k] = 2
+		pv[k] = 2 if ":" in k else 24
 	tempo = 0.0
 	fino = R.S["storia"].size() + 0.9
 	vel = 1.0 / 2.3
@@ -117,10 +114,10 @@ func _process(d: float) -> void:
 				scoppio.emit(c[1]["madre"], 3)
 				Suoni.suona("esplosione", 6.0, 0.6)
 				continue
-			var dur := 0.34 if c[1]["arma"] == "laser" else 0.95
+			var dur := 0.34 if c[1]["arma"] == "laser" else 0.85
 			attivi.append({"c": c[1], "t": 0.0, "d": dur})
 			sparo.emit(c[1], dur)
-			Suoni.suona("laser" if c[1]["arma"] == "laser" else "missile", -3.0, randf_range(0.9, 1.1) * (1.0 if str(c[1]["da"])[0] == "L" else 1.25))
+			Suoni.suona("laser" if c[1]["arma"] == "laser" else "missile", -3.0, randf_range(0.9, 1.1) * (1.0 if str(c[1]["da"])[0] == "L" or str(c[1]["da"]).begins_with("ML") else 1.25))
 	for a in attivi.duplicate():
 		a["t"] += d
 		if a["t"] >= a["d"]:
@@ -133,8 +130,8 @@ func _process(d: float) -> void:
 		finito.emit()
 
 func _colpisci(id: String, e: Dictionary) -> void:
-	if pv.has(id):
-		pv[id] = maxi(0, pv[id] - int(e.get("danno", 0)))
+	if pv.has(id) and e.has("pv"):
+		pv[id] = int(e["pv"])
 	var giu: int = e.get("giu", 0)
 	if giu and not ":" in id:
 		caduti[id] = true
@@ -150,6 +147,9 @@ func _via(id: String, k: int) -> Array:
 ## Dove si trova adesso qualcosa: {p: Vector2 sul piano, a: angolo in gradi, rollio, beccheggio, vista, boost}
 func dove(id: String) -> Dictionary:
 	var o := {"p": Vector2.ZERO, "a": 0.0, "roll": 0.0, "bec": 0.0, "vista": true, "boost": 0.0, "vola": false}
+	if id.begins_with("A:"):
+		o["p"] = Hex.centro(R.pos_di(id))
+		return o
 	if ":" in id:
 		o["p"] = Hex.centro(Regole.pos(R.parte(id)))
 		return o
@@ -165,16 +165,12 @@ func dove(id: String) -> Dictionary:
 	if tot == 0 or (not replay and tempo >= tot):
 		o["p"] = Hex.centro(Regole.pos(n))
 		o["a"] = Hex.angolo(n["prua"])
-		o["vista"] = not caduti.has(id) and n["terra"] != "hangar" and n["fuori"] == ""
+		o["vista"] = not caduti.has(id) and n["viva"] and n["dove"] in ["volo", "tubo"]
 		return o
 	if via.is_empty():
 		o["vista"] = false
 		via = _via(id, k - 1)
 		if via.is_empty():
-			if n["terra"] == "tubo":
-				o["p"] = Hex.centro(Regole.pos(n))
-				o["a"] = Hex.angolo(n["prua"])
-				o["vista"] = true
 			return o
 		o["p"] = Hex.centro(Vector2i(via[-1][0], via[-1][1]))
 		return o
@@ -199,6 +195,9 @@ func dove(id: String) -> Dictionary:
 	o["p"] = p1.cubic_interpolate(p2, p0, p3, w)
 	var a1 := deg_to_rad(Hex.angolo(via[i][2]))
 	var a2 := deg_to_rad(Hex.angolo(via[i + 1][2]))
-	o["a"] = rad_to_deg(lerp_angle(a1, a2, smoothstep(0.0, 1.0, w)))
-	o["roll"] = rad_to_deg(angle_difference(a1, a2)) * sin(PI * w) * 0.6
+	if p1 == p2:
+		o["a"] = rad_to_deg(a1) if w < 1.0 else rad_to_deg(a2)
+	else:
+		o["a"] = rad_to_deg(lerp_angle(a1, a2, smoothstep(0.0, 1.0, w)))
+		o["roll"] = rad_to_deg(angle_difference(a1, a2)) * sin(PI * w) * 0.6
 	return o

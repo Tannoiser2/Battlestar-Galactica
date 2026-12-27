@@ -1,6 +1,6 @@
 class_name Icona
 extends Button
-## Pulsante di manovra: l'icona è disegnata, niente simboli presi dai font.
+## Pulsante di manovra: l'icona è disegnata, niente simboli presi dai font. Le caselle in alto sono i movimenti che costa.
 var k := "A"
 var costo := 1
 
@@ -25,6 +25,12 @@ func _draw() -> void:
 			var s := -1.0 if k == "X" else 1.0
 			p = [o + Vector2(-12 * s, 24), o + Vector2(-12 * s, -8), o + Vector2(-2 * s, -17), o + Vector2(10 * s, -8), o + Vector2(15 * s, 4)]
 			d = Vector2(s * 0.5, 0.87)
+		"L", "R":
+			var s := -1.0 if k == "L" else 1.0
+			p = [o + Vector2(-10 * s, 24), o + Vector2(-10 * s, 10), o + Vector2(10 * s, -2), o + Vector2(10 * s, -14)]
+		"V":
+			p = [o + Vector2(-12, 22), o + Vector2(-12, -8), o + Vector2(0, -20), o + Vector2(12, -8), o + Vector2(12, 12)]
+			d = Vector2.DOWN
 	draw_polyline(p, c, 6.0, true)
 	var e: Vector2 = p[-1]
 	draw_colored_polygon(PackedVector2Array([e + d * 14, e + d.orthogonal() * 11, e - d.orthogonal() * 11]), c)

@@ -4,28 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#071013">
+<meta name="theme-color" content="#05070c">
 <title>Battlestar Galactica</title>
 <link rel="icon" href="img/icona.png">
 <style>
 @font-face { font-family: 'Titolo'; src: url('font/Titolo.ttf'); }
 @font-face { font-family: 'Testo'; src: url('font/Testo.ttf'); }
 html, body, #canvas { margin: 0; padding: 0; border: 0; }
-body { color: #f3ead6; background: #071013; overflow: hidden; touch-action: none; font-family: 'Testo', sans-serif; }
+body { color: #f3ead6; background: #05070c; overflow: hidden; touch-action: none; font-family: 'Testo', sans-serif; }
 #canvas { display: block; width: 100vw; height: 100vh; }
 #canvas:focus { outline: none; }
 #avvio { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
-  background: radial-gradient(circle at 50% 35%, #12333a, #071013 75%); z-index: 10; text-align: center; padding: 20px; }
+  background: radial-gradient(circle at 50% 35%, #1a2236, #05070c 75%); z-index: 10; text-align: center; padding: 20px; }
 #avvio .copertina { max-height: 65vh; max-width: 85vw; object-fit: contain; border-radius: 2px; box-shadow: 0 12px 40px #000; }
-#avvio h1 { font-family: 'Titolo', serif; font-weight: 400; font-size: min(130px, 18vw); color: #ee7d28; margin: 0; text-shadow: 0 8px 18px #000; }
-#avvio .box { background: rgba(12,24,28,.9); border: 3px solid #a8500f; border-radius: 0; padding: 22px 34px; max-width: 640px; min-width: 260px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+#avvio h1 { font-family: 'Titolo', serif; font-weight: 400; font-size: min(130px, 18vw); color: #f0b443; margin: 0; text-shadow: 0 8px 18px #000; }
+#avvio .box { background: rgba(12,16,28,.9); border: 3px solid #8a5a10; border-radius: 0; padding: 22px 34px; max-width: 640px; min-width: 260px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
 #avvio p { font-size: 24px; margin: 8px 0; }
-#avvio button { font-family: 'Titolo', serif; font-size: 44px; color: #fff; background: #a8500f; border: 4px solid #f2c14e;
+#avvio button { font-family: 'Titolo', serif; font-size: 44px; color: #fff; background: #8a5a10; border: 4px solid #ffd166;
   border-radius: 16px; padding: 10px 40px; cursor: pointer; letter-spacing: 1px; }
 #avvio button:active { transform: scale(.97); }
 #avvio .piccolo { font-size: 19px; color: #9ea7b6; }
-#avvio a { color: #f2c14e; }
-#stato { color: #ee7d28; text-shadow: 0 2px 6px #000; font-size: 22px; min-height: 30px; }
+#avvio a { color: #ffd166; }
+#stato { color: #f0b443; text-shadow: 0 2px 6px #000; font-size: 22px; min-height: 30px; }
 #stato progress { width: 360px; height: 18px; max-width: 80vw; }
 </style>
 $GODOT_HEAD_INCLUDE

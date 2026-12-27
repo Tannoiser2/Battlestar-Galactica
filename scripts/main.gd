@@ -35,13 +35,13 @@ func mostra_menu() -> void:
 	menu.main = self
 	radice.add_child(menu)
 	var R := Regole.new()
-	R.nuova({"modo": "guerra", "navi": [], "rocce": 14, "seme": 5})
+	R.nuova({"modo": "attacco", "bersaglio": "C", "asteroidi": 12, "seme": 5, "navi": [{"lato": "L", "classe": "viper1"}, {"lato": "L", "classe": "viper2"}, {"lato": "L", "classe": "viper3"}, {"lato": "L", "classe": "viper2"}, {"lato": "C", "classe": "raider1"}, {"lato": "C", "classe": "raider2"}, {"lato": "C", "classe": "raider3"}]})
 	vetrina = Regia.new()
 	add_child(vetrina)
 	vetrina.imposta(R)
 	mondo.prepara(vetrina)
-	mondo.incl = 24
-	mondo.dist = 30
+	mondo.incl = 26
+	mondo.dist = 38
 
 func avvia(S: Dictionary, opz := {}) -> void:
 	if menu:

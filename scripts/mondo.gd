@@ -10,8 +10,6 @@ var dist := 27.0
 var centro := Vector3.ZERO
 var navi := {}
 var madri := {}
-var rocce := {}
-var torrette := {}
 var fissi := Node3D.new()
 var segni := Node3D.new()
 var fx := Node3D.new()
@@ -98,81 +96,115 @@ func prepara(reg: Regia) -> void:
 			c.queue_free()
 	navi.clear()
 	madri.clear()
-	rocce.clear()
-	torrette.clear()
 	spari.clear()
+	torrette.clear()
+	fuochi.clear()
+	rocce_nodi.clear()
 	var S := regia.R.S
-	var im := ImmediateMesh.new()
-	im.surface_begin(Mesh.PRIMITIVE_LINES)
-	for r in Regole.H:
-		for col in regia.R.larghezza():
-			var c := Hex.centro(Regole.da_colonna(col, r))
-			for k in 6:
-				if k < 3 or col == 0 or r == 0 or col == regia.R.larghezza() - 1 or r == Regole.H - 1:
-					var a := PI / 6 + k * PI / 3
-					im.surface_add_vertex(p3(c + Vector2(cos(a), sin(a))))
-					im.surface_add_vertex(p3(c + Vector2(cos(a + PI / 3), sin(a + PI / 3))))
-	im.surface_end()
-	var g := MeshInstance3D.new()
-	g.mesh = im
-	g.material_override = mat(Color(0.35, 0.6, 0.66, 0.2))
-	fissi.add_child(g)
+	Regole.usa(S)
+	# i fogli stampati sul tavolo
+	var fogli: Array = S.get("fogli", ["vuoto"])
+	for k in fogli.size():
+		var r := MappaScansione.rettangolo(k)
+		var pm := PlaneMesh.new()
+		pm.size = r.size
+		var mi := MeshInstance3D.new()
+		mi.mesh = pm
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.albedo_texture = MappaScansione.texture(fogli[k])
+		m.albedo_color = Color(0.82, 0.84, 0.9)
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		mi.material_override = m
+		mi.position = p3(r.position + r.size / 2, -0.01)
+		fissi.add_child(mi)
 	for m in S["madri"]:
-		var n := Materiali.modello("cantiere" if m["lato"] == "L" else "guglia", m["lato"])
-		fissi.add_child(n)
-		n.position = p3(Hex.centro(Regole.pos(m)))
-		madri[m["id"]] = n
+		var nodo := Node3D.new()
+		fissi.add_child(nodo)
+		madri[m["id"]] = nodo
+		var alto := 0.0
+		if m["tipo"] == "galactica":
+			# il modello del Galactica, lungo quanto il disegno sulla mappa e appoggiato sul foglio
+			var g: Node3D = load("res://assets/mesh/galactica.glb").instantiate()
+			nodo.add_child(g)
+			g.rotation_degrees.y = 180
+			g.scale = Vector3(79, 30, 90)
+			g.position = p3(Hex.centro(MappaScansione.riferimento(int(m["foglio"]))) + Vector2(0.4, 0.0), 0.0)
+			alto = 1.0
 		for i in m["torrette"].size():
-			var h := MeshInstance3D.new()
-			h.mesh = esagono(0.62, 0.14)
-			h.position = p3(Hex.centro(Regole.pos(m["torrette"][i])), 0.03)
-			h.material_override = mat(Color(Tema.lato(m["lato"]), 0.9))
-			fissi.add_child(h)
-			torrette["%s:T%d" % [m["id"], i]] = h
-	for x in S["rocce"]:
-		var h := absi(x[0] * 7 + x[1] * 13)
-		var gruppo := Node3D.new()
-		fissi.add_child(gruppo)
-		rocce[Vector2i(x[0], x[1])] = gruppo
-		for i in 3:
-			var n := Materiali.modello("roccia%d" % ((h + i) % 3), "L", true)
-			gruppo.add_child(n)
-			n.position = p3(Hex.centro(Vector2i(x[0], x[1]))) + Vector3(cos(h + i * 2.1) * 0.42, 0.25 + 0.3 * sin(h * 1.7 + i * 2.0), sin(h + i * 2.1) * 0.42)
-			n.rotation = Vector3(h, i * 2, h * 0.3)
-			n.scale = Vector3.ONE * (0.95 if i == 0 else 0.5)
+			var t: Dictionary = m["torrette"][i]
+			var tr := _torretta(m["lato"])
+			tr.position = p3(Hex.centro(Regole.pos(t)), alto)
+			nodo.add_child(tr)
+			torrette["%s:T%d" % [m["id"], i]] = tr
+		for i in m["baie"].size():
+			for j in 5:
+				var f := _particelle(22, 0.9, Color(1.0, 0.5, 0.15, 0.7), 0.28)
+				f.direction = Vector3.UP
+				f.spread = 25
+				f.initial_velocity_min = 0.4
+				f.initial_velocity_max = 1.1
+				f.emitting = false
+				f.position = p3(Hex.centro(Vector2i(m["baie"][i]["hex"][j][0], m["baie"][i]["hex"][j][1])), 0.1)
+				nodo.add_child(f)
+				fuochi["%s:B%d:%d" % [m["id"], i, j]] = f
+		for i in m["tubi"].size():
+			var f := _particelle(22, 0.9, Color(1.0, 0.5, 0.15, 0.7), 0.28)
+			f.direction = Vector3.UP
+			f.spread = 25
+			f.initial_velocity_min = 0.4
+			f.initial_velocity_max = 1.1
+			f.emitting = false
+			f.position = p3(Hex.centro(Regole.pos(m["tubi"][i])), 0.1)
+			nodo.add_child(f)
+			fuochi["%s:U%d" % [m["id"], i]] = f
+	_rocce(S)
 	for s in S["navi"]:
 		var o := Node3D.new()
 		fissi.add_child(o)
+		# la pedina originale sul tavolo, sotto la miniatura
+		var ped := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(1.95, 1.95)
+		qm.orientation = PlaneMesh.FACE_Y
+		ped.mesh = qm
+		var pmat := StandardMaterial3D.new()
+		pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pmat.albedo_texture = Tavolo.pedina(s["classe"])
+		pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		pmat.albedo_color = Color(0.85, 0.85, 0.88)
+		ped.material_override = pmat
+		ped.position.y = 0.02
+		o.add_child(ped)
 		var corpo := Materiali.modello(s["classe"], s["lato"])
-		corpo.scale = Vector3.ONE * 1.12
 		o.add_child(corpo)
 		var asta := MeshInstance3D.new()
 		var cy := CylinderMesh.new()
-		cy.top_radius = 0.012
-		cy.bottom_radius = 0.012
-		cy.height = 0.75
+		cy.top_radius = 0.015
+		cy.bottom_radius = 0.015
+		cy.height = 0.8
 		cy.radial_segments = 4
 		asta.mesh = cy
-		asta.position.y = 0.37
-		asta.material_override = mat(Color(Tema.lato(s["lato"]), 0.45))
+		asta.position.y = 0.4
+		asta.material_override = mat(Color(Tema.lato(s["lato"]), 0.5))
 		o.add_child(asta)
 		var base := MeshInstance3D.new()
-		base.mesh = esagono(0.84, 0.09)
-		base.position.y = 0.02
-		base.material_override = mat(Color(Tema.lato(s["lato"]), 0.75))
+		base.mesh = esagono(0.95, 0.07)
+		base.position.y = 0.03
+		base.material_override = mat(Color(Tema.lato(s["lato"]), 0.85))
 		o.add_child(base)
 		var fiamme := []
-		var zz: Array = {"cesello": [-0.36, 0.36], "maglio": [-0.44, 0.44], "trivella": [-0.42, 0.42]}.get(s["classe"], [0.0])
+		var zz: Array = [-0.17, 0.17] if s["lato"] == "L" else [0.0]
 		for z in zz:
 			var f := MeshInstance3D.new()
 			var cm := CylinderMesh.new()
 			cm.top_radius = 0.0
-			cm.bottom_radius = 0.09
+			cm.bottom_radius = 0.07
 			cm.height = 1.0
 			cm.radial_segments = 8
 			f.mesh = cm
 			f.rotation_degrees.z = 90
-			f.material_override = mat(Color(1.0, 0.5, 0.16, 0.5) if s["lato"] == "L" else Color(0.25, 0.85, 0.68, 0.5), true)
+			f.material_override = mat(Color(1.0, 0.55, 0.2, 0.5) if s["lato"] == "L" else Color(1.0, 0.3, 0.2, 0.45), true)
 			f.set_meta("z", z)
 			corpo.add_child(f)
 			fiamme.append(f)
@@ -180,9 +212,68 @@ func prepara(reg: Regia) -> void:
 		fumo.local_coords = false
 		fumo.emitting = false
 		o.add_child(fumo)
-		fumo.position.y = 0.75
-		navi[s["id"]] = {"n": o, "corpo": corpo, "fiamme": fiamme, "fumo": fumo, "max": Regole.CLASSI[s["classe"]]["scafo"]}
+		fumo.position.y = 0.85
+		navi[s["id"]] = {"n": o, "corpo": corpo, "fiamme": fiamme, "fumo": fumo}
 	inquadra()
+
+var torrette := {}
+var fuochi := {}
+var rocce_nodi := []
+
+func _torretta(lato: String) -> Node3D:
+	var n := Node3D.new()
+	var cupola := MeshInstance3D.new()
+	var sf := SphereMesh.new()
+	sf.radius = 0.32
+	sf.height = 0.32
+	sf.is_hemisphere = true
+	cupola.mesh = sf
+	cupola.material_override = Materiali.dai("scafo", lato)
+	n.add_child(cupola)
+	for z in [-0.08, 0.08]:
+		var c := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.035
+		cm.bottom_radius = 0.035
+		cm.height = 0.55
+		c.mesh = cm
+		c.rotation_degrees.z = 90
+		c.position = Vector3(0.3, 0.16, z)
+		c.material_override = Materiali.dai("scuro", lato)
+		c.name = "canna"
+		n.add_child(c)
+	var luce := MeshInstance3D.new()
+	var lm := SphereMesh.new()
+	lm.radius = 0.07
+	lm.height = 0.14
+	luce.mesh = lm
+	luce.position.y = 0.3
+	luce.material_override = mat(Tema.lato(lato))
+	luce.name = "luce"
+	n.add_child(luce)
+	var fumo := _particelle(18, 1.2, Color(0.25, 0.24, 0.24, 0.5), 0.22, false)
+	fumo.direction = Vector3.UP
+	fumo.spread = 20
+	fumo.initial_velocity_min = 0.3
+	fumo.initial_velocity_max = 0.7
+	fumo.emitting = false
+	fumo.name = "fumo"
+	n.add_child(fumo)
+	return n
+
+func _rocce(S: Dictionary) -> void:
+	for x in rocce_nodi:
+		x.queue_free()
+	rocce_nodi.clear()
+	for x in S["rocce"]:
+		var h := absi(x[0] * 7 + x[1] * 13)
+		for i in 3:
+			var n := Materiali.modello("roccia%d" % ((h + i) % 3), "L", true)
+			fissi.add_child(n)
+			rocce_nodi.append(n)
+			n.position = p3(Hex.centro(Vector2i(x[0], x[1]))) + Vector3(cos(h + i * 2.1) * 0.42, 0.25 + 0.3 * sin(h * 1.7 + i * 2.0), sin(h + i * 2.1) * 0.42)
+			n.rotation = Vector3(h, i * 2, h * 0.3)
+			n.scale = Vector3.ONE * (0.95 if i == 0 else 0.5)
 
 func _particelle(n: int, vita: float, c: Color, dim: float, somma := true) -> CPUParticles3D:
 	var p := CPUParticles3D.new()
@@ -207,13 +298,16 @@ func _particelle(n: int, vita: float, c: Color, dim: float, somma := true) -> CP
 	p.initial_velocity_max = 0.25
 	return p
 
-func inquadra() -> void:
-	var larga: int = regia.R.larghezza() if regia else Regole.FOGLIO
-	centro = p3(Hex.centro(Regole.da_colonna(larga / 2, Regole.H / 2)))
+func inquadra(zona := Rect2()) -> void:
 	giro = 90.0
-	incl = 54.0
-	dist = 20.0 + larga * 1.1
-	centro += Vector3(0.9, 0, 2.0)
+	incl = 58.0
+	if zona.size == Vector2.ZERO:
+		centro = p3(Hex.centro(Regole.da_colonna(Regole.W / 2, Regole.H / 2)))
+		dist = 30.0 + Regole.W * 1.05
+	else:
+		centro = p3(zona.position + zona.size / 2)
+		dist = clampf(maxf(zona.size.x * 1.05, zona.size.y * 1.6) + 8.0, 16.0, 100.0)
+	centro += Vector3(1.5, 0, 2.5)
 
 func _process(d: float) -> void:
 	var a := deg_to_rad(giro)
@@ -227,21 +321,42 @@ func _process(d: float) -> void:
 		var o := regia.dove(id)
 		x["n"].visible = o["vista"]
 		x["n"].position = p3(o["p"])
+		x["n"].get_child(0).rotation.y = -deg_to_rad(o["a"])
 		var c: Node3D = x["corpo"]
-		c.position.y = 0.75 + sin(regia.orologio * 1.6 + hash(id) % 7) * 0.03 + sin(deg_to_rad(o["bec"])) * 0.8
-		c.basis = (Basis(Vector3.UP, -deg_to_rad(o["a"])) * Basis(Vector3.BACK, deg_to_rad(o["bec"])) * Basis(Vector3.RIGHT, deg_to_rad(o["roll"]))).scaled(Vector3.ONE * 1.12)
+		c.position.y = 0.85 + sin(regia.orologio * 1.6 + hash(id) % 7) * 0.03
+		c.basis = (Basis(Vector3.UP, -deg_to_rad(o["a"])) * Basis(Vector3.RIGHT, deg_to_rad(o["roll"]))).scaled(Vector3.ONE * 1.25)
 		for f in x["fiamme"]:
-			var l: float = (0.9 + o["boost"] * 0.9 if o["vola"] else 0.22) * randf_range(0.88, 1.1)
+			var l: float = (0.7 + o["boost"] * 0.8 if o["vola"] else 0.15) * randf_range(0.88, 1.1)
 			f.scale = Vector3(1, l, 1)
-			f.position = Vector3((-0.78 if f.get_meta("z") != 0.0 else -0.42) - l / 2, 0, f.get_meta("z"))
-		x["fumo"].emitting = o["vista"] and regia.pv.get(id, 99) <= x["max"] * 0.45
-	for id in madri:
-		madri[id].visible = not regia.caduti.has(id)
-	for id in torrette:
-		torrette[id].visible = regia.pv.get(id, 0) > 0
-	for c in rocce:
-		if rocce[c].visible and not regia.occupata() and not regia.R.roccia(c):
-			rocce[c].visible = false
+			f.position = Vector3(-0.62 - l / 2, 0, f.get_meta("z"))
+		x["fumo"].emitting = o["vista"] and regia.pv.get(id, 99) <= 12
+	var S := regia.R.S
+	for m in S["madri"]:
+		var giu := regia.caduti.has(m["id"])
+		for ti in m["torrette"].size():
+			var k := "%s:T%d" % [m["id"], ti]
+			var tr: Node3D = torrette.get(k)
+			if tr == null:
+				continue
+			var las: int = regia.pv.get(k, 2)
+			tr.rotation.y = -deg_to_rad(Hex.angolo(m["torrette"][ti]["dir"]))
+			tr.get_node("luce").visible = las > 0 and not giu
+			tr.get_node("fumo").emitting = (las < 2 or giu) and visible
+			for c in tr.get_children():
+				if c.name.begins_with("canna"):
+					c.visible = las > 0
+		for bi in m["baie"].size():
+			var b: Dictionary = m["baie"][bi]
+			for j in 5:
+				var f: CPUParticles3D = fuochi.get("%s:B%d:%d" % [m["id"], bi, j])
+				if f:
+					f.emitting = visible and (giu or j < Regole.fuochi(b))
+		for ui in m["tubi"].size():
+			var f: CPUParticles3D = fuochi.get("%s:U%d" % [m["id"], ui])
+			if f:
+				f.emitting = visible and (giu or m["tubi"][ui]["fuoco"] > 0)
+	if rocce_nodi.size() != S["rocce"].size() * 3:
+		_rocce(S)
 	for s in spari.duplicate():
 		s["t"] += d
 		var u: float = s["t"] / s["d"]
@@ -252,8 +367,8 @@ func _process(d: float) -> void:
 		var da: Vector3 = s["da"]
 		var pa: Vector3 = _punto(s["a"]) if not s["ok"] == false else s["fuori"]
 		var q := da.lerp(pa, u)
-		if s["arma"] == "missile":
-			q += s["arco"] * sin(PI * u)
+		if s["arma"] == "siluro":
+			q += s["arco"] * sin(PI * u) * 0.4
 		var prec: Vector3 = s["n"].position
 		s["n"].position = q
 		var dir := (pa - da) if s["arma"] == "laser" else (q - prec)
@@ -261,7 +376,7 @@ func _process(d: float) -> void:
 			s["n"].look_at(q + dir, Vector3.UP if absf(dir.normalized().y) < 0.98 else Vector3.RIGHT)
 
 func _punto(id: String) -> Vector3:
-	return p3(regia.dove(id)["p"], 0.75 if not ":" in id else 0.6)
+	return p3(regia.dove(id)["p"], 0.85 if not ":" in id else 0.3)
 
 func _sparo(c: Dictionary, dur: float) -> void:
 	if not visible:
@@ -270,10 +385,10 @@ func _sparo(c: Dictionary, dur: float) -> void:
 	fx.add_child(n)
 	var da := _punto(c["da"])
 	n.position = da
-	var lega: bool = c["da"][0] == "L" or c["da"].begins_with("ML")
-	var col := Color(1.0, 0.45, 0.12) if lega else Color(0.2, 0.95, 0.7)
+	var lega: bool = str(c["da"])[0] == "L" or str(c["da"]).begins_with("ML")
+	var col := Color(1.0, 0.7, 0.28) if lega else Color(1.0, 0.22, 0.16)
 	if c["arma"] == "laser":
-		for z in [-0.2, 0.2]:
+		for z in [-0.12, 0.12]:
 			for w in [[0.16, 0.3], [0.05, 0.95]]:
 				var b := MeshInstance3D.new()
 				var bm := BoxMesh.new()
@@ -307,8 +422,9 @@ func _scoppio(id: String, g: int) -> void:
 		for m in regia.R.S["madri"]:
 			if m["id"] == id:
 				for i in m["hex"].size():
-					var h := p3(Hex.centro(Vector2i(m["hex"][i][0], m["hex"][i][1])), 0.4)
-					get_tree().create_timer(i * 0.07).timeout.connect(_botto.bind(h, 2.0))
+					if i % 2 == 0:
+						var h := p3(Hex.centro(Vector2i(m["hex"][i][0], m["hex"][i][1])), 0.4)
+						get_tree().create_timer(i * 0.04).timeout.connect(_botto.bind(h, 2.0))
 		return
 	_botto(p, 0.45 if g == 1 else 1.5)
 
@@ -381,15 +497,15 @@ func segna(esag: Array, linee: Array, sagome := []) -> void:
 		for x in n.find_children("*", "MeshInstance3D", true, false):
 			x.material_override = mm
 		segni.add_child(n)
-		n.position = p3(Hex.centro(s["c"]), 0.75)
+		n.position = p3(Hex.centro(s["c"]), 0.85)
 		n.rotation_degrees.y = -60.0 * s["p"]
-		n.scale = Vector3.ONE * 1.12
+		n.scale = Vector3.ONE * 1.25
 
 func _limita() -> void:
 	dist = clampf(dist, 6.0, 110.0)
 	incl = clampf(incl, 12.0, 89.0)
-	centro.x = clampf(centro.x, 0, Hex.S3 * ((regia.R.larghezza() if regia else 20) + 2))
-	centro.z = clampf(centro.z, 0, 25)
+	centro.x = clampf(centro.x, 0, Hex.S3 * Regole.W + 1)
+	centro.z = clampf(centro.z, 0, 26)
 
 func _sposta(v: Vector2) -> void:
 	var k := dist * 0.00095

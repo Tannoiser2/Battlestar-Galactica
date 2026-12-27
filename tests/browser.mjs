@@ -18,9 +18,9 @@ await tel.fill('#nome', 'Marco'); await tel.click('#entra'); await tel.waitForTi
 const osp = await apri('ospite', 960, 540); await osp.goto(U + `index.html?rete=locale&entra=${codice}&nome=Anna&robot=1`);
 await osp.waitForTimeout(25000);
 await tv.screenshot({ path: out + '/1_stanza.png' });
-await tv.mouse.click(341, 219); await tv.waitForTimeout(1500);  // la nave «Tu» passa a un altro comando
+await tv.mouse.click(346, 202); await tv.waitForTimeout(1500);  // il caccia «Tu» passa a un altro comando
 await tv.screenshot({ path: out + '/2_stanza.png' });
-await tv.mouse.click(850, 511); await tv.waitForTimeout(4000);  // si parte
+await tv.mouse.click(871, 511); await tv.waitForTimeout(4000);  // decollo
 await tv.screenshot({ path: out + '/3_tv.png' });
 const t0 = Date.now(); let man = 0, spari = 0, f1 = 0, f2 = 0;
 while (Date.now() - t0 < DUR) try {

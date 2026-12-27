@@ -1,26 +1,20 @@
 class_name MappaScansione
 extends RefCounted
-## Due immagini complete esistenti, registrate sul reticolo stampato.
-const NOMI := ["Galactica", "Cylon"]
-const RAGGIO_PX := 46.04
-const ROTAZIONE := PI / 2.0
-const CENTRI := [Vector2(625.5, 846.0), Vector2(625.0, 845.0)]
+## I fogli stampati (17 per 22 pollici): Battlestar Galactica, Base Stella Cylon e il foglio di sole stelle.
+## Le immagini sono già girate e registrate sul reticolo del motore: un foglio copre 21 colonne per 17 righe.
+static var cache := {}
 
-static var _cache := {}   # senza un riferimento la texture verrebbe liberata prima di essere disegnata
+static func texture(nome: String) -> Texture2D:
+	if not cache.has(nome):
+		cache[nome] = load("res://assets/mappe/foglio_%s.webp" % nome)
+	return cache[nome]
 
-static func texture(indice: int) -> Texture2D:
-	var i := clampi(indice, 0, 1)
-	if not _cache.has(i):
-		_cache[i] = load("res://assets/mappe/%s.webp" % NOMI[i].to_lower())
-	return _cache[i]
+## Rettangolo del foglio k nel mondo (unità di lato dell'esagono).
+static func rettangolo(k: int) -> Rect2:
+	var c0 := Regole.FOGLIO * k
+	var minimo := Hex.centro(Regole.da_colonna(c0, 0)) - Vector2(Hex.S3 / 2, 1)
+	return Rect2(minimo, Vector2(Hex.S3 * (Regole.FOGLIO + 0.5), 1.5 * Regole.H + 0.5))
 
-static func offset_mondo(indice: int, pixel: Vector2) -> Vector2:
-	return (pixel - CENTRI[indice]).rotated(ROTAZIONE) / RAGGIO_PX
-
-static func disegna(c: CanvasItem, tex: Texture2D, indice: int, centro: Vector2, scala: float) -> void:
-	if tex == null:
-		return
-	var f := scala / RAGGIO_PX
-	c.draw_set_transform(centro, ROTAZIONE, Vector2(f, f))
-	c.draw_texture_rect(tex, Rect2(-CENTRI[indice], tex.get_size()), false, Color(0.90, 0.94, 1.0, 1.0))
-	c.draw_set_transform(Vector2.ZERO)
+## Esagono centrale del disegno della nave base sul foglio k (il centro della scansione).
+static func riferimento(k: int) -> Vector2i:
+	return Vector2i(6 + Regole.FOGLIO * k, 8)
