@@ -103,7 +103,7 @@ func _squadra(l: String) -> Control:
 	p.add_theme_stylebox_override("panel", Tema.box(Tema.PANN, Tema.lato(l), 2, 8, 16))
 	p.size_flags_horizontal = SIZE_EXPAND_FILL
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", 6 if navi.size() <= 12 else 3)
 	p.add_child(v)
 	var testa := HBoxContainer.new()
 	v.add_child(testa)
@@ -112,7 +112,7 @@ func _squadra(l: String) -> Control:
 	nota.size_flags_horizontal = SIZE_EXPAND_FILL
 	testa.add_child(nota)
 	var mie := navi.filter(func(n): return n["lato"] == l)
-	var alto := 86 if mie.size() <= 4 else 64
+	var alto := 86 if mie.size() <= 4 else 64 if mie.size() <= 6 else 40
 	for n in mie:
 		var h := HBoxContainer.new()
 		v.add_child(h)
@@ -126,17 +126,19 @@ func _squadra(l: String) -> Control:
 		var base := "viper" if l == "L" else "raider"
 		var testo := "%s Mk %s: %d laser%s\n%s" % ["Viper" if l == "L" else "Raider", "I".repeat(mk), T["laser"], ", %d siluri" % T["siluri"] if T["siluri"] else "", "turbo: %d di carburante" % T["turbo"]]
 		var b := Tema.bott(testo, func(): n["classe"] = base + str(mk % 3 + 1); disegna(), 240, alto)
-		b.add_theme_font_size_override("font_size", 20)
+		b.add_theme_font_size_override("font_size", 20 if alto > 50 else 15)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		h.add_child(b)
 		var chi: String = {"locale": "Tu", "ia": "Computer"}.get(n["ctrl"], gente.get(n["ctrl"], "Computer"))
 		var c := Tema.bott(chi, _cambia.bind(n), 140, alto)
+		if alto < 50:
+			c.add_theme_font_size_override("font_size", 17)
 		c.clip_text = true
 		h.add_child(c)
 	var h := HBoxContainer.new()
 	v.add_child(h)
 	var piu := Tema.bott("Aggiungi caccia", func(): navi.append({"lato": l, "classe": "viper1" if l == "L" else "raider1", "ctrl": "ia"}); disegna(), 190, 46)
-	piu.disabled = mie.size() >= 6
+	piu.disabled = mie.size() >= 9
 	h.add_child(piu)
 	var men := Tema.bott("Togli caccia", func(): navi.erase(mie[-1]); disegna(), 160, 46)
 	men.disabled = mie.size() <= 1

@@ -182,10 +182,10 @@ func prepara(reg: Regia) -> void:
 		var cy := CylinderMesh.new()
 		cy.top_radius = 0.015
 		cy.bottom_radius = 0.015
-		cy.height = 0.8
+		cy.height = QUOTA
 		cy.radial_segments = 4
 		asta.mesh = cy
-		asta.position.y = 0.4
+		asta.position.y = QUOTA / 2
 		asta.material_override = mat(Color(Tema.lato(s["lato"]), 0.5))
 		o.add_child(asta)
 		var base := MeshInstance3D.new()
@@ -212,10 +212,12 @@ func prepara(reg: Regia) -> void:
 		fumo.local_coords = false
 		fumo.emitting = false
 		o.add_child(fumo)
-		fumo.position.y = 0.85
+		fumo.position.y = QUOTA
 		navi[s["id"]] = {"n": o, "corpo": corpo, "fiamme": fiamme, "fumo": fumo}
 	inquadra()
 
+## quota di volo dei caccia: sopra lo scafo del Galactica, così si vedono sempre
+const QUOTA := 2.1
 var torrette := {}
 var fuochi := {}
 var rocce_nodi := []
@@ -323,7 +325,7 @@ func _process(d: float) -> void:
 		x["n"].position = p3(o["p"])
 		x["n"].get_child(0).rotation.y = -deg_to_rad(o["a"])
 		var c: Node3D = x["corpo"]
-		c.position.y = 0.85 + sin(regia.orologio * 1.6 + hash(id) % 7) * 0.03
+		c.position.y = QUOTA + sin(regia.orologio * 1.6 + hash(id) % 7) * 0.04
 		c.basis = (Basis(Vector3.UP, -deg_to_rad(o["a"])) * Basis(Vector3.RIGHT, deg_to_rad(o["roll"]))).scaled(Vector3.ONE * 1.25)
 		for f in x["fiamme"]:
 			var l: float = (0.7 + o["boost"] * 0.8 if o["vola"] else 0.15) * randf_range(0.88, 1.1)
@@ -376,7 +378,7 @@ func _process(d: float) -> void:
 			s["n"].look_at(q + dir, Vector3.UP if absf(dir.normalized().y) < 0.98 else Vector3.RIGHT)
 
 func _punto(id: String) -> Vector3:
-	return p3(regia.dove(id)["p"], 0.85 if not ":" in id else 0.3)
+	return p3(regia.dove(id)["p"], QUOTA if not ":" in id else 0.3)
 
 func _sparo(c: Dictionary, dur: float) -> void:
 	if not visible:
@@ -497,7 +499,7 @@ func segna(esag: Array, linee: Array, sagome := []) -> void:
 		for x in n.find_children("*", "MeshInstance3D", true, false):
 			x.material_override = mm
 		segni.add_child(n)
-		n.position = p3(Hex.centro(s["c"]), 0.85)
+		n.position = p3(Hex.centro(s["c"]), QUOTA)
 		n.rotation_degrees.y = -60.0 * s["p"]
 		n.scale = Vector3.ONE * 1.25
 

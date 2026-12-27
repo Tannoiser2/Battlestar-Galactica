@@ -234,7 +234,8 @@ class Schedina extends Control:
 		draw_texture_rect(Tavolo.pedina(n["classe"]), Rect2(-lato / 2, -lato / 2, lato, lato), false, Color.WHITE if viva else Color(1, 1, 1, 0.2))
 		draw_set_transform(Vector2.ZERO)
 		var x0 := lato + 10
-		var fs := 18 if h >= 54 else 16
+		var fs := 18 if h >= 54 else 16 if h >= 48 else 14
+		var ps := 14 if h >= 48 else 12
 		draw_string(Tema.forte, Vector2(x0, fs + 2), "%s  Mk %s" % [n["nome"], "I".repeat(n["mk"])], 0, 150, fs, Tema.TESTO if viva else Tema.TENUE)
 		var chi: String = n["gioc"] if n["ctrl"] == "remoto" else "computer" if n["ctrl"] == "ia" else "tu"
 		if not viva:
@@ -243,9 +244,9 @@ class Schedina extends Control:
 		if not viva:
 			return
 		var bw := (size.x - x0 - 8) / 24.0
-		var y := h * 0.52
+		var y := maxf(h * 0.52, fs + 5)
 		for i in 24:
-			draw_rect(Rect2(x0 + i * bw, y, bw - 1.5, 6), (c if pv > 12 else Tema.ROSSO) if i < pv else Color("1b2334"))
+			draw_rect(Rect2(x0 + i * bw, y, bw - 1.5, 6 if h >= 48 else 4), (c if pv > 12 else Tema.ROSSO) if i < pv else Color("1b2334"))
 		var stato := "carburante %d" % n["carb"]
 		if n["siluri"].size() > 0:
 			stato += ", siluri %d" % Regole.siluri_ok(n)
@@ -255,9 +256,9 @@ class Schedina extends Control:
 		var guai := ""
 		if not n["cond"].is_empty() or n.get("svenuto", 0) or n["aria"] >= 0:
 			guai = " !"
-		draw_string(Tema.testo, Vector2(x0, h - 6), stato + guai, 0, 190, 14, Tema.ROSSO if guai != "" else Tema.TENUE)
+		draw_string(Tema.testo, Vector2(x0, h - 4), stato + guai, 0, 150, ps, Tema.ROSSO if guai != "" else Tema.TENUE)
 		if g.fatte.has(id):
-			draw_string(Tema.forte, Vector2(size.x - 64, h - 6), "pronta", HORIZONTAL_ALIGNMENT_RIGHT, 58, 14, Tema.GIALLO)
+			draw_string(Tema.forte, Vector2(size.x - 64, h - 4), "pronta", HORIZONTAL_ALIGNMENT_RIGHT, 58, ps, Tema.GIALLO)
 
 # ------------------------------------------------------------ fasi
 func mia(n: Dictionary) -> bool:
