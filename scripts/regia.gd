@@ -38,8 +38,7 @@ func imposta(reg: Regole) -> void:
 	for m in R.S["madri"]:
 		if not m["viva"]:
 			caduti[m["id"]] = true
-		for i in 3:
-			pv["%s:N%d" % [m["id"], i]] = m["nuclei"][i]["pv"]
+		for i in m["torrette"].size():
 			pv["%s:T%d" % [m["id"], i]] = m["torrette"][i]["pv"]
 
 func occupata() -> bool:
@@ -80,7 +79,7 @@ func avvia_replay() -> void:
 		pv[n["id"]] = Regole.CLASSI[n["classe"]]["scafo"]
 	for k in pv:
 		if ":" in k:
-			pv[k] = Regole.PV_NUCLEO if ":N" in k else Regole.PV_TORRETTA
+			pv[k] = 2
 	tempo = 0.0
 	fino = R.S["storia"].size() + 0.9
 	vel = 1.0 / 2.3
@@ -166,12 +165,16 @@ func dove(id: String) -> Dictionary:
 	if tot == 0 or (not replay and tempo >= tot):
 		o["p"] = Hex.centro(Regole.pos(n))
 		o["a"] = Hex.angolo(n["prua"])
-		o["vista"] = not caduti.has(id)
+		o["vista"] = not caduti.has(id) and n["terra"] != "hangar" and n["fuori"] == ""
 		return o
 	if via.is_empty():
 		o["vista"] = false
 		via = _via(id, k - 1)
 		if via.is_empty():
+			if n["terra"] == "tubo":
+				o["p"] = Hex.centro(Regole.pos(n))
+				o["a"] = Hex.angolo(n["prua"])
+				o["vista"] = true
 			return o
 		o["p"] = Hex.centro(Vector2i(via[-1][0], via[-1][1]))
 		return o
@@ -196,12 +199,6 @@ func dove(id: String) -> Dictionary:
 	o["p"] = p1.cubic_interpolate(p2, p0, p3, w)
 	var a1 := deg_to_rad(Hex.angolo(via[i][2]))
 	var a2 := deg_to_rad(Hex.angolo(via[i + 1][2]))
-	if p1 == p2:
-		o["bec"] = w * 180.0   # ribaltamento: mezzo giro della morte
-		o["a"] = rad_to_deg(a1) if w < 1.0 else rad_to_deg(a2)
-		if w > 0.5:
-			o["roll"] = (w - 0.5) * 360.0
-	else:
-		o["a"] = rad_to_deg(lerp_angle(a1, a2, smoothstep(0.0, 1.0, w)))
-		o["roll"] = rad_to_deg(angle_difference(a1, a2)) * sin(PI * w) * 0.6
+	o["a"] = rad_to_deg(lerp_angle(a1, a2, smoothstep(0.0, 1.0, w)))
+	o["roll"] = rad_to_deg(angle_difference(a1, a2)) * sin(PI * w) * 0.6
 	return o

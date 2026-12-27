@@ -6,8 +6,13 @@ const RAGGIO_PX := 46.04
 const ROTAZIONE := PI / 2.0
 const CENTRI := [Vector2(625.5, 846.0), Vector2(625.0, 845.0)]
 
+static var _cache := {}   # senza un riferimento la texture verrebbe liberata prima di essere disegnata
+
 static func texture(indice: int) -> Texture2D:
-	return load("res://assets/mappe/%s.webp" % NOMI[clampi(indice, 0, 1)].to_lower())
+	var i := clampi(indice, 0, 1)
+	if not _cache.has(i):
+		_cache[i] = load("res://assets/mappe/%s.webp" % NOMI[i].to_lower())
+	return _cache[i]
 
 static func offset_mondo(indice: int, pixel: Vector2) -> Vector2:
 	return (pixel - CENTRI[indice]).rotated(ROTAZIONE) / RAGGIO_PX

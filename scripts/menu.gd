@@ -1,7 +1,7 @@
 class_name Menu
 extends Control
 ## Menu: modo, squadriglie, comandi, stanza online, regole.
-const MODI := [["duello", "Duello", "Caccia contro caccia nello spazio aperto"], ["assalto", "Assalto", "La Lega attacca la Guglia del Coro"], ["difesa", "Difesa", "Il Coro assalta il Cantiere della Lega"], ["guerra", "Guerra dell'Orlo", "Due navi madri, hangar e riparazioni"]]
+const MODI := [["duello", "Duello", "Caccia contro caccia nello spazio aperto"], ["assalto", "Assalto", "I Coloniali attaccano la base stellare Cylon"], ["difesa", "Difesa", "I Cylon assaltano la Galactica"], ["guerra", "Guerra totale", "Due navi madri, hangar e riparazioni"]]
 var main
 var modo := "duello"
 var navi := [{"lato": "L", "classe": "maglio", "ctrl": "locale"}, {"lato": "L", "classe": "cesello", "ctrl": "ia"}, {"lato": "C", "classe": "canone", "ctrl": "ia"}, {"lato": "C", "classe": "eco", "ctrl": "ia"}]
@@ -37,7 +37,7 @@ func disegna() -> void:
 		c.queue_free()
 	var h := HBoxContainer.new()
 	corpo.add_child(h)
-	var tt := Tema.et("ORLO NERO", 104, Tema.LEGA, Tema.titolo)
+	var tt := Tema.et("BATTLESTAR GALACTICA", 104, Tema.LEGA, Tema.titolo)
 	h.add_child(tt)
 	var st := Tema.et("Manovre segrete, fuoco simultaneo,\nnavi madri ai margini del buio", 25, Tema.TESTO)
 	st.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -46,7 +46,7 @@ func disegna() -> void:
 	var gd := HBoxContainer.new()
 	gd.size_flags_vertical = SIZE_SHRINK_CENTER
 	h.add_child(gd)
-	if main.rete.carica("orlonero_partita") != "":
+	if not _salvata().is_empty():
 		gd.add_child(Tema.bott("Continua", _continua, 150, 58))
 	gd.add_child(Tema.bott("Come si gioca", _regole, 180, 58))
 	if main.rete.web:
@@ -70,7 +70,7 @@ func disegna() -> void:
 		sq.add_child(_stanza())
 	var b := HBoxContainer.new()
 	corpo.add_child(b)
-	b.add_child(Tema.bott("Campi di rocce: %d" % rocce, func(): rocce = {0: 6, 6: 10, 10: 16, 16: 24, 24: 0}[rocce]; disegna(), 230, 66))
+	b.add_child(Tema.bott("Asteroidi: %d" % rocce, func(): rocce = {0: 6, 6: 10, 10: 16, 16: 24, 24: 0}[rocce]; disegna(), 230, 66))
 	b.add_child(Tema.bott("Computer: " + ["recluta", "veterano", "asso"][livello], func(): livello = (livello + 1) % 3; disegna(), 250, 66))
 	if main.rete.web and not stanza:
 		b.add_child(Tema.bott("Apri stanza: telefoni e online", func(): stanza = true; main.rete.avvia(); disegna(), 330, 66))
@@ -90,7 +90,7 @@ func _squadra(l: String) -> Control:
 	var v := VBoxContainer.new()
 	p.add_child(v)
 	v.add_child(Tema.et(Regole.LATI[l].to_upper(), 38, Tema.lato(l), Tema.titolo))
-	v.add_child(Tema.et("Minatori diventati piloti: una volta a partita ritirano un laser mancato di poco." if l == "L" else "Tre menti per nave: persa la terza, la nave si spegne.", 19, Tema.TENUE, null, 420))
+	v.add_child(Tema.et("Un pilota per caccia: regge sei ferite, alla terza può svenire." if l == "L" else "Tre Centurioni per caccia: pilota, artigliere e riserva.", 19, Tema.TENUE, null, 420))
 	var mie := navi.filter(func(n): return n["lato"] == l)
 	for n in mie:
 		var h := HBoxContainer.new()
@@ -102,7 +102,7 @@ func _squadra(l: String) -> Control:
 		h.add_child(t)
 		var K: Dictionary = Regole.CLASSI[n["classe"]]
 		var cl := Regole.CLASSI.keys().filter(func(k): return Regole.CLASSI[k]["lato"] == l)
-		var b := Tema.bott("%s: scafo %d, spinta %d\nlaser %d, missili %d" % [K["nome"], K["scafo"], K["spinta"], K["laser"], K["missili"]], func(): n["classe"] = cl[(cl.find(n["classe"]) + 1) % 3]; disegna(), 260, 100)
+		var b := Tema.bott("%s\nlaser %d, siluri %d, turbo %d" % [K["nome"], K["laser"], K["missili"], K["turbo"]], func(): n["classe"] = cl[(cl.find(n["classe"]) + 1) % 3]; disegna(), 260, 100)
 		b.add_theme_font_size_override("font_size", 22)
 		b.size_flags_horizontal = SIZE_EXPAND_FILL
 		h.add_child(b)
@@ -188,10 +188,17 @@ func _parti() -> void:
 			solo_tel = false
 	main.avvia(R.S, {"livello": livello, "2d": true})
 
+## La partita salvata, se è di queste regole (quelle vecchie non si possono riprendere).
+func _salvata() -> Dictionary:
+	var testo: String = main.rete.carica("orlonero_partita")
+	var j = JSON.parse_string(testo) if testo != "" else null
+	if j is Dictionary and j.get("S") is Dictionary and j["S"].has("fogli"):
+		return Regole.interi(j)
+	return {}
+
 func _continua() -> void:
-	var j = JSON.parse_string(main.rete.carica("orlonero_partita"))
-	if j is Dictionary:
-		j = Regole.interi(j)
+	var j := _salvata()
+	if not j.is_empty():
 		if main.rete.codice == "":
 			for n in j["S"]["navi"]:   # senza stanza, le navi dei telefoni passano a chi è allo schermo
 				if n["ctrl"] == "remoto":
@@ -227,14 +234,14 @@ func _regole() -> void:
 	g.add_theme_constant_override("h_separation", 40)
 	g.add_theme_constant_override("v_separation", 14)
 	for x in [
-		["Manovra segreta", "Ogni nave ha punti spinta. Avanti e virata costano 1; virata stretta e scivolata 2. Tutti si muovono insieme."],
-		["Ribaltamento", "Al posto di ogni altra mossa: mezzo giro sul posto. Scalda di 2."],
-		["Boost e calore", "Il boost dà 2 spinta e 3 calore. Sopra 6 non si usa; oltre 10 lo scafo cede. Ogni turno ne smaltisci 2."],
-		["Laser", "Linea stretta davanti, fino a 8 esagoni. Più vicino è meglio; in coda al nemico è molto meglio."],
-		["Missili", "Arco largo, fino a 11 esagoni. Contro le navi serve l'aggancio: il nemico era davanti a te alla fine del turno prima."],
-		["Danni", "Ogni colpo toglie scafo e può guastare motori, armi, sensori o cabina."],
-		["Rocce", "Fermano il tiro. Chi le attraversa rischia l'urto, di più col boost."],
-		["Navi madri", "Cadono se perdono i 3 nuclei. Le torrette sparano da sole. Chi finisce in un hangar amico può fermarsi, riparare e ricaricare."]]:
+		["Manovra segreta", "Fino a 3 movimenti (6 col turbo), almeno 1. Avanti e virata dolce costano 1, virata dura 2. Non più di 3 cambi di rotta. Tutti si muovono insieme."],
+		["Carburante", "Ne hai 30. Un turno normale costa 1, col turbo 2, 3 o 4 secondo il modello. Finito il carburante il caccia è perduto."],
+		["Fuoco", "Davanti al muso, in un arco largo tre esagoni. Si tirano due dadi: serve la base dell'arma, +1 per ogni esagono oltre il primo, +1 se hai usato il turbo o lo ha usato il bersaglio."],
+		["Fuoco diviso", "Ogni laser spara una volta a turno. Il secondo bersaglio costa +1, il terzo +2. I siluri si consumano."],
+		["Danni", "Il dado rosso sceglie la tavola, il bianco la riga: fusoliera, motori, carburante, comandi, pilota o Centurioni. I siluri colpiscono una tavola più su."],
+		["Asteroidi", "Entrarci richiede 7 con due dadi, o si urta. Fermano il tiro; sparare da o dentro un ammasso costa +1."],
+		["Navi madri", "Le torrette sparano da sole. Una baia con 5 incendi permanenti perde la nave: servono i siluri. Si decolla dai tubi e si rientra dalle baie (verdi)."],
+		["Scheda", "Il tasto Scheda mostra il foglio di volo stampato, compilato con danni, carburante e mosse della nave."]]:
 		var v := VBoxContainer.new()
 		v.add_child(Tema.et(x[0], 25, Tema.GIALLO, Tema.forte))
 		v.add_child(Tema.et(x[1], 20, Tema.TESTO, null, 560))

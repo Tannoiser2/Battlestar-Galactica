@@ -12,7 +12,7 @@ var livello := 1
 var ordini := {}
 var sel := ""
 var piano := ""
-var boost := false
+var turbo := false
 var fatte := {}          # navi locali che hanno già confermato
 var lato_ora := ""       # lato mostrato quando si gioca in due sullo stesso schermo
 var attesa_ia := []
@@ -54,7 +54,6 @@ func avvia(m: Mondo, r: Rete, stato: Dictionary, opz := {}) -> void:
 	tavolo = Tavolo.new()
 	add_child(tavolo)
 	tavolo.prepara(regia)
-	tavolo.imposta_mappa(1 if stato.get("attaccante", "L") == "L" and stato.get("modo") == "assalto" else 0)
 	mondo.prepara(regia)
 	mondo.toccato.connect(_toccato)
 	tavolo.toccato.connect(_toccato)
@@ -104,16 +103,7 @@ func _costruisci() -> void:
 	stato_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	h.add_child(stato_l)
 	h.add_child(Tema.bott("Vista 2D / 3D", func(): _vista(not vista2d), 170, 46))
-	var sfondo := OptionButton.new()
-	sfondo.custom_minimum_size = Vector2(180, 46)
-	sfondo.add_theme_font_size_override("font_size", 20)
-	for nome in MappaScansione.NOMI:
-		sfondo.add_item("Mappa: " + nome)
-	sfondo.select(tavolo.mappa)
-	sfondo.item_selected.connect(func(i):
-		tavolo.imposta_mappa(i)
-		_vista(true))
-	h.add_child(sfondo)
+	h.add_child(Tema.bott("Scheda", _mostra_scheda, 110, 46))
 	h.add_child(Tema.bott("Inquadra", func(): mondo.inquadra(); tavolo.inquadra(), 120, 46))
 	if rete.codice != "" and not ospite:
 		h.add_child(Tema.bott("Codice QR", _mostra_qr, 130, 46))
@@ -169,16 +159,17 @@ func _aggiorna_schede() -> void:
 		else:
 			for m in R.S["madri"]:
 				if m["id"] == id:
-					schede[id].text = "Nuclei %s   Torrette %s" % [_pv3(id + ":N"), _pv3(id + ":T")]
-
-func _pv3(b: String) -> String:
-	return "%d %d %d" % [regia.pv.get(b + "0", 0), regia.pv.get(b + "1", 0), regia.pv.get(b + "2", 0)]
+					var torri := 0
+					for i in m["torrette"].size():
+						torri += 1 if regia.pv.get("%s:T%d" % [id, i], 0) > 0 else 0
+					var tubi: int = m["tubi"].filter(func(t): return not t["rotto"]).size()
+					schede[id].text = "Torrette %d/%d   Tubi %d/6\nIncendi nelle baie: %d e %d" % [torri, m["torrette"].size(), tubi, m["baie"][0]["fuochi"].size(), m["baie"][1]["fuochi"].size()]
 
 class Schedina extends Control:
 	var id := ""
 	var g: Gioco
 	func _init() -> void:
-		custom_minimum_size = Vector2(272, 62)
+		custom_minimum_size = Vector2(272, 58)
 	func _gui_input(e: InputEvent) -> void:
 		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			g.scegli(id)
@@ -188,20 +179,20 @@ class Schedina extends Control:
 		if n.is_empty():
 			return
 		var c := Tema.lato(n["lato"])
-		var K: Dictionary = Regole.CLASSI[n["classe"]]
 		var pv: int = g.regia.pv.get(id, n["pv"])
 		var viva: bool = not g.regia.caduti.has(id)
 		draw_style_box(Tema.box(Color(c.darkened(0.7), 0.95) if g.sel == id else Tema.PANN, c if g.sel == id else Tema.LINEA, 2, 9, 0), Rect2(Vector2.ZERO, size))
-		draw_texture_rect(Tavolo.pedina(n["classe"]), Rect2(4, 5, 52, 52), false, Color.WHITE if viva else Color(1, 1, 1, 0.2))
-		draw_string(Tema.forte, Vector2(62, 22), n["nome"], 0, 128, 19, Tema.TESTO if viva else Tema.TENUE)
-		var chi: String = "distrutta" if not viva else n["gioc"] if n["ctrl"] == "remoto" else "computer" if n["ctrl"] == "ia" else "tu"
-		draw_string(Tema.testo, Vector2(190, 21), chi, HORIZONTAL_ALIGNMENT_RIGHT, 74, 16, Tema.TENUE)
-		if viva:
-			for i in K["scafo"]:
-				draw_rect(Rect2(62 + i * 11, 30, 9, 9), (c if pv > K["scafo"] * 0.45 else Tema.ROSSO) if i < pv else Color("1b2d33"))
-			draw_string(Tema.testo, Vector2(62, 56), "calore %d   missili %d" % [n["calore"], n["miss"]], 0, 150, 16, Tema.ROSSO if n["calore"] > 7 else Tema.TENUE)
+		draw_texture_rect(Tavolo.pedina(n["classe"]), Rect2(4, 3, 50, 50), false, Color.WHITE if viva and n["fuori"] == "" else Color(1, 1, 1, 0.2))
+		draw_string(Tema.forte, Vector2(60, 21), n["nome"], 0, 128, 19, Tema.TESTO if viva else Tema.TENUE)
+		var chi: String = "distrutta" if not viva else "uscita" if n["fuori"] != "" else n["gioc"] if n["ctrl"] == "remoto" else "computer" if n["ctrl"] == "ia" else "tu"
+		draw_string(Tema.testo, Vector2(190, 20), chi, HORIZONTAL_ALIGNMENT_RIGHT, 74, 16, Tema.TENUE)
+		if viva and n["fuori"] == "":
+			for i in 24:
+				draw_rect(Rect2(60 + i * 8.5 + (i / 4) * 2, 28, 7, 8), (c if pv > 8 else Tema.ROSSO) if i < pv else Color("1b2d33"))
+			var dove: String = " nel tubo" if n["terra"] == "tubo" else " hangar %d" % n["attesa"] if n["terra"] == "hangar" else ""
+			draw_string(Tema.testo, Vector2(60, 52), "carb. %d  siluri %d%s" % [n["carb"], n["miss"], dove], 0, 170, 15, Tema.ROSSO if n["carb"] <= 8 else Tema.TENUE)
 			if g.fatte.has(id):
-				draw_string(Tema.forte, Vector2(204, 56), "pronta", HORIZONTAL_ALIGNMENT_RIGHT, 60, 16, Tema.GIALLO)
+				draw_string(Tema.forte, Vector2(210, 52), "pronta", HORIZONTAL_ALIGNMENT_RIGHT, 54, 15, Tema.GIALLO)
 
 # ------------------------------------------------------------ fasi
 func mia(n: Dictionary) -> bool:
@@ -214,8 +205,11 @@ func mia(n: Dictionary) -> bool:
 func mie() -> Array:
 	return R.vive().filter(mia)
 
+## Il giocatore deve decidere qualcosa per questa nave?
 func _serve(n: Dictionary) -> bool:
-	return R.S["fase"] == "manovra" or not R.bersagli(n).is_empty()
+	if R.S["fase"] == "manovra":
+		return n["terra"] == "tubo" or (n["terra"] == "" and not Regole.alla_cieca(n))
+	return not Regole.artigliere_disturbato(n) and not R.bersagli(n).is_empty()
 
 func _fase() -> void:
 	ordini = {}
@@ -245,8 +239,8 @@ func _process(_d: float) -> void:
 	if robot and not regia.occupata() and pannello.visible and sel != "" and mia(R.nave(sel)) and not fatte.has(sel):
 		if R.S["fase"] == "manovra":
 			var x := IA.manovra(R, R.nave(sel), 0, R.rng)
-			piano = x["piano"]
-			boost = x["boost"]
+			piano = x.get("piano", "")
+			turbo = x.get("turbo", false)
 		print("ROBOT ", R.S["turno"], R.S["fase"])
 		_conferma()
 	if ospite or regia.occupata():
@@ -271,6 +265,7 @@ func _forse_risolvi() -> void:
 	_segni()
 	if R.S["fase"] == "manovra":
 		R.risolvi_manovra(o)
+		diario.text = "   /   ".join(R.S["storia"][-1]["note"])
 		_pubblica()
 		regia.manovra()
 		_dici("Tutte le navi si muovono insieme")
@@ -295,13 +290,17 @@ func _racconta() -> void:
 			if c.get("giu", 0):
 				t.push_front("%s abbatte %s" % [_nome(c["da"]), _nome(c["a"])])
 			else:
-				t.append("%s colpisce %s (%s%d)" % [_nome(c["da"]), _nome(c["a"]), c.get("sez", "") + ", " if c.get("sez", "") != "" else "", c.get("danno", 0)])
+				t.append("%s colpisce %s: %s" % [_nome(c["da"]), _nome(c["a"]), c.get("sez", "")])
 	var tot: int = R.S["storia"][-1]["colpi"].size()
+	t.append_array(R.S["storia"][-1]["note"])
 	diario.text = "Nessuno spara in questo turno" if tot == 0 else (("Un colpo, a vuoto" if tot == 1 else "%d colpi, nessuno a segno" % tot) if t.is_empty() else ("Un colpo a segno:   " if tot == 1 else "%d colpi, %d a segno:   " % [tot, ok]) + "   /   ".join(t.slice(0, 4)))
 
 func _nome(id: String) -> String:
+	if id.begins_with("R:"):
+		return "un asteroide"
 	if ":" in id:
-		return ("il nucleo " if ":N" in id else "la torretta ") + str(int(id.right(1)) + 1)
+		var quale := id.get_slice(":", 1)
+		return "%s %d" % [{"T": "la torretta", "L": "il tubo", "B": "la baia"}[quale[0]], int(quale.substr(1)) + 1]
 	return R.nave(id).get("nome", id)
 
 func _dopo_animazione() -> void:
@@ -362,17 +361,47 @@ func scegli(id: String) -> void:
 		return
 	sel = id
 	piano = ""
-	boost = false
+	turbo = false
 	arrivi = []
 	if mia(n) and not fatte.has(id) and R.S["fase"] in ["manovra", "fuoco"]:
 		if R.S["fase"] == "manovra":
 			arrivi = R.piani(n)
 		else:
 			occhio = IA.fuoco(R, n)
-		_dici("%s: %s" % [n["nome"], "programma la manovra" if R.S["fase"] == "manovra" else "scegli i bersagli"])
+		_dici("%s: %s" % [n["nome"], "programma la manovra" if R.S["fase"] == "manovra" else "dichiara il fuoco"])
 	_pannello()
 	_segni()
 	_aggiorna_schede()
+
+func _guai(n: Dictionary) -> Array:
+	var guai := []
+	if n["ora"].has("sterzo"):
+		guai.append(Regole.BLOCCHI[n["ora"]["sterzo"] - 1])
+	if n["ora"].has("stabile"):
+		guai.append("stabilizzatore rotto: rotta a caso")
+	if Regole.senza_pilota(n):
+		guai.append("pilota fuori combattimento")
+	if n["ora"].has("velocita"):
+		guai.append("velocità bloccata a %d" % n["ora"]["velocita"])
+	if n["turbo_via"] or n["ora"].has("turbo"):
+		guai.append("turbo fuori uso")
+	if Regole.penalita(n):
+		guai.append("puntamento +%d" % Regole.penalita(n))
+	if Regole.laser_sani(n) < n["laser"].size():
+		guai.append("laser %d di %d" % [Regole.laser_sani(n), n["laser"].size()])
+	if n["ossigeno"] >= 0:
+		guai.append("aria per %d turni" % n["ossigeno"])
+	if n["lato"] == "L":
+		if n["ferite"]:
+			guai.append("pilota ferito (%d di 6)" % n["ferite"])
+	else:
+		for i in 3:
+			var c: Dictionary = n["cil"][i]
+			if c["colpi"] or c["disturbo"]:
+				guai.append("%s %s" % [Regole.CILONI[i], "distrutto" if c["colpi"] >= 2 else "danneggiato" if c["colpi"] else "disturbato"])
+		if Regole.artigliere_disturbato(n):
+			guai.append("artigliere confuso: spara da solo")
+	return guai
 
 func _pannello() -> void:
 	for c in pan.get_children():
@@ -386,82 +415,113 @@ func _pannello() -> void:
 	var K: Dictionary = Regole.CLASSI[n["classe"]]
 	pan.add_child(Tema.et(n["nome"].to_upper(), 34, Tema.lato(n["lato"]), Tema.titolo))
 	pan.add_child(Tema.et("%s, %s" % [K["nome"], K["ruolo"]], 19, Tema.TENUE))
-	var guai := []
-	for x in [["motori", "motori -%d"], ["armi", "laser -%d"], ["sensori", "mira +%d"]]:
-		if n[x[0]]:
-			guai.append(x[1] % n[x[0]])
-	if n["stordito"]:
-		guai.append("pilota stordito: niente boost")
-	if n["lato"] == "C":
-		guai.append("menti %d di 3" % n["menti"])
-	elif n["sangue"]:
-		guai.append("sangue freddo pronto")
-	pan.add_child(Tema.et("Scafo %d di %d    Calore %d di 10    Missili %d" % [n["pv"], K["scafo"], n["calore"], n["miss"]], 19))
-	pan.add_child(Tema.et(", ".join(guai) if guai else "nessun danno ai sistemi", 18, Tema.ROSSO if n["motori"] + n["armi"] + n["sensori"] else Tema.TENUE, null, 340))
+	pan.add_child(Tema.et("Fusoliera %d/24    Carburante %d    Siluri %d" % [n["pv"], n["carb"], n["miss"]], 19))
+	var guai := _guai(n)
+	pan.add_child(Tema.et(", ".join(guai) if guai else "nessun danno ai sistemi", 18, Tema.ROSSO if guai else Tema.TENUE, null, 340))
 	if not mia(n) or fatte.has(sel):
 		return
 	if R.S["fase"] == "manovra":
 		_pan_manovra(n)
 	elif R.S["fase"] == "fuoco":
 		_pan_fuoco(n)
-	else:
-		return
 
 func _resto(n: Dictionary) -> int:
-	var t := Regole.spinta(n, boost)
+	var t: int = R.limiti(n, turbo)[1]
 	for k in piano:
 		t -= Regole.MOSSE.get(k, 9)
 	return maxi(0, t)
 
 func _pan_manovra(n: Dictionary) -> void:
-	pan.add_child(Tema.et("Spinta rimasta: %d" % _resto(n), 24, Tema.GIALLO, Tema.forte))
+	if n["terra"] == "tubo":
+		pan.add_child(Tema.et("Nel tubo di lancio: tre esagoni diritti, senza spendere carburante.", 19, Tema.TESTO, null, 340))
+		pan.add_child(Tema.bott("Decolla", func(): _lancia(true), 340, 60))
+		pan.add_child(Tema.bott("Resta nel tubo", func(): _lancia(false), 340, 50))
+		return
+	var lim := R.limiti(n, turbo)
+	pan.add_child(Tema.et("Movimenti rimasti: %d (minimo %d)" % [_resto(n), lim[0]], 23, Tema.GIALLO, Tema.forte))
 	var gr := GridContainer.new()
 	gr.columns = 3
 	gr.add_theme_constant_override("h_separation", 12)
 	gr.add_theme_constant_override("v_separation", 10)
 	pan.add_child(gr)
-	for k in ["S", "A", "D", "X", "V", "Y", "L", "", "R"]:
+	for k in ["S", "A", "D", "X", "", "Y"]:
 		if k == "":
 			gr.add_child(Control.new())
 			continue
 		var b := Icona.new(k)
 		b.custom_minimum_size.x = 105
-		b.disabled = R.percorso(n, piano + k, boost).is_empty()
-		b.tooltip_text = {"A": "Avanti", "S": "Virata a sinistra", "D": "Virata a destra", "X": "Virata stretta a sinistra", "Y": "Virata stretta a destra", "L": "Scivolata a sinistra", "R": "Scivolata a destra", "V": "Ribaltamento"}[k]
+		b.disabled = R.percorso(n, piano + k, turbo, true).is_empty()
+		b.tooltip_text = {"A": "Avanti", "S": "Virata dolce a sinistra", "D": "Virata dolce a destra", "X": "Virata dura a sinistra", "Y": "Virata dura a destra"}[k]
 		b.pressed.connect(func(): Suoni.suona("clic"); piano += k; _pannello(); _segni())
 		gr.add_child(b)
-	var bb := Tema.bott("Boost: +2 spinta, +3 calore", func(): boost = not boost; piano = ""; _pannello(); _segni(), 340)
+	var bb := Tema.bott("Turbo: fino a %d, carburante %d" % [Regole.turbo(n), Regole.CLASSI[n["classe"]]["turbo"]], func(): turbo = not turbo; piano = ""; _pannello(); _segni(), 340)
 	bb.toggle_mode = true
-	bb.button_pressed = boost
-	bb.disabled = not Regole.puo_boost(n)
+	bb.button_pressed = turbo
+	bb.disabled = not R.puo_turbo(n)
 	pan.add_child(bb)
-	if n["approdo"]:
-		pan.add_child(Tema.bott("Resta in cantiere e ripara", func(): piano = "H"; boost = false; _conferma(), 340))
 	var h := HBoxContainer.new()
 	pan.add_child(h)
 	h.add_child(Tema.bott("Annulla", func(): piano = piano.left(-1); _pannello(); _segni(), 130, 60))
 	var c := Tema.bott("Conferma", _conferma, 200, 60)
-	c.disabled = piano == ""
+	c.disabled = R.percorso(n, piano, turbo).is_empty()
 	h.add_child(c)
-	pan.add_child(Tema.et("Tocca anche un esagono acceso sulla mappa; toccalo di nuovo per cambiare prua.", 17, Tema.TENUE, null, 340))
+	pan.add_child(Tema.et("Virata dura: 2 movimenti. Cambi di rotta per turno: %d. Puoi toccare un esagono acceso." % Regole.max_vettori(n), 17, Tema.TENUE, null, 340))
+
+func _lancia(si: bool) -> void:
+	piano = "" if not si else "AAA"
+	_conferma()
+
+func _quanti(id: String, arma: String) -> int:
+	return occhio["tiri"].filter(func(t): return t[0] == id and t[1] == arma).size()
+
+## Un tocco in più sullo stesso bersaglio aggiunge un'arma; finite quelle libere si riparte da zero.
+func _punta(n: Dictionary, id: String, arma: String) -> void:
+	var tiri: Array = occhio["tiri"]
+	var tutte: int = Regole.laser_sani(n) if arma == "laser" else int(n["miss"])
+	var usate := tiri.filter(func(t): return t[1] == arma).size()
+	if usate < tutte:
+		tiri.append([id, arma])
+	elif _quanti(id, arma) > 0:
+		occhio["tiri"] = tiri.filter(func(t): return not (t[0] == id and t[1] == arma))
+	else:
+		# sposta un'arma dal primo bersaglio a questo
+		for i in tiri.size():
+			if tiri[i][1] == arma:
+				tiri[i] = [id, arma]
+				break
 
 func _pan_fuoco(n: Dictionary) -> void:
-	for b in R.bersagli(n).slice(0, 5):
-		pan.add_child(Tema.et("%s, distanza %d" % [b["nome"], b["dist"]], 21, Tema.TESTO, Tema.forte))
+	var scelti := []
+	for t in occhio["tiri"]:
+		if not t[0] in scelti:
+			scelti.append(t[0])
+	var bs := R.bersagli(n)
+	bs.sort_custom(func(a, b): return (100 if a["id"].begins_with("R:") else mini(a["laser"], a["missile"])) < (100 if b["id"].begins_with("R:") else mini(b["laser"], b["missile"])))
+	for b in bs.slice(0, 5):
+		pan.add_child(Tema.et("%s, distanza %d" % [b["nome"], b["dist"]], 20, Tema.TESTO, Tema.forte))
 		var h := HBoxContainer.new()
 		pan.add_child(h)
+		var dove := scelti.find(b["id"])
+		var piu: int = dove if dove >= 0 else scelti.size()
 		for a in ["laser", "missile"]:
 			var s: int = b[a]
-			var x := Tema.bott("%s %s" % [a.capitalize(), "no" if s > 12 else "%d%%" % roundi(Regole.prob(s) * 100)], func(): occhio[a] = "" if occhio[a] == b["id"] else b["id"]; _pannello(); _segni(), 165)
+			var q := _quanti(b["id"], a)
+			var nome := "Laser" if a == "laser" else "Siluro"
+			var x := Tema.bott("%s %s%s" % [nome, "no" if s > 12 else "%d%%" % roundi(Regole.prob(s + piu) * 100), " ×%d" % q if q else ""], func(): _punta(n, b["id"], a); _pannello(); _segni(), 165)
 			x.toggle_mode = true
-			x.disabled = s > 12
-			x.button_pressed = occhio.get(a, "") == b["id"]
+			x.disabled = s > 12 or (a == "missile" and n["miss"] == 0) or (a == "laser" and Regole.laser_sani(n) == 0)
+			x.button_pressed = q > 0
 			h.add_child(x)
-	pan.add_child(Tema.et("Il laser scalda di 1. I missili si consumano e sulle navi vogliono l'aggancio del turno prima.", 17, Tema.TENUE, null, 340))
-	pan.add_child(Tema.bott("Fuoco" if occhio["laser"] + occhio["missile"] != "" else "Non sparare", _conferma, 340, 60))
+	pan.add_child(Tema.et("Ogni laser spara una volta a turno, i siluri si consumano. Dividere il fuoco costa +1 per ogni bersaglio in più.", 16, Tema.TENUE, null, 340))
+	var f := HBoxContainer.new()
+	pan.add_child(f)
+	f.add_child(Tema.bott("Azzera", func(): occhio["tiri"] = []; _pannello(); _segni(), 130, 60))
+	f.add_child(Tema.bott("Fuoco" if not occhio["tiri"].is_empty() else "Non sparare", _conferma, 200, 60))
 
 func _conferma() -> void:
-	var o: Dictionary = {"piano": piano, "boost": boost} if R.S["fase"] == "manovra" else occhio.duplicate()
+	var o: Dictionary = occhio.duplicate(true)
+	if R.S["fase"] == "manovra":
+		o = {"lancio": piano != ""} if R.nave(sel)["terra"] == "tubo" else {"piano": piano, "turbo": turbo}
 	var id := sel
 	fatte[id] = true
 	if ospite:
@@ -477,10 +537,10 @@ func _toccato(c: Vector2i) -> void:
 	var n := R.nave(sel)
 	var attivo := not n.is_empty() and mia(n) and not fatte.has(sel)
 	if attivo and R.S["fase"] == "manovra":
-		var qui := arrivi.filter(func(x): return x["c"] == c and x["piano"] != "H" and x["piano"] != "V")
+		var qui := arrivi.filter(func(x): return x["c"] == c)
 		if not qui.is_empty():
-			qui.sort_custom(func(a, b): return int(a["boost"]) * 10 + a["piano"].length() < int(b["boost"]) * 10 + b["piano"].length())
-			var senza := qui.filter(func(x): return not x["boost"])
+			qui.sort_custom(func(a, b): return int(a["turbo"]) * 10 + a["piano"].length() < int(b["turbo"]) * 10 + b["piano"].length())
+			var senza := qui.filter(func(x): return not x["turbo"])
 			if not senza.is_empty():
 				qui = senza
 			var i := 0
@@ -488,16 +548,14 @@ func _toccato(c: Vector2i) -> void:
 				if qui[j]["piano"] == piano:
 					i = (j + 1) % qui.size()
 			piano = qui[i]["piano"]
-			boost = qui[i]["boost"]
+			turbo = qui[i]["turbo"]
 			_pannello()
 			_segni()
 			return
 	if attivo and R.S["fase"] == "fuoco":
 		for b in R.bersagli(n):
-			var p := Regole.pos(R.parte(b["id"])) if ":" in b["id"] else Regole.pos(R.nave(b["id"]))
-			if p == c:
-				var a := "laser" if b["laser"] <= 12 else "missile"
-				occhio[a] = "" if occhio[a] == b["id"] else b["id"]
+			if R.punto(b["id"]) == c:
+				_punta(n, b["id"], "laser" if b["laser"] <= 12 and Regole.laser_sani(n) > 0 else "missile")
 				_pannello()
 				_segni()
 				return
@@ -517,21 +575,25 @@ func _segni() -> void:
 		if mia(n) and not fatte.has(sel) and R.S["fase"] == "manovra":
 			var visti := {}
 			for x in arrivi:
-				if x["piano"] not in ["V", "H"] and not visti.get(x["c"], false):
-					visti[x["c"]] = not x["boost"]
+				if not x["fuori"] and not visti.get(x["c"], false):
+					visti[x["c"]] = not x["turbo"]
 			for c in visti:
 				e.append({"c": c, "col": Color(col, 0.2) if visti[c] else Color(Tema.GIALLO, 0.09)})
-			var via := R.percorso(n, piano, boost) if piano != "" else []
+			var via := R.percorso(n, piano, turbo, true) if piano != "" else []
 			for i in range(1, via.size()):
 				l.append([Hex.centro(Vector2i(via[i - 1][0], via[i - 1][1])), Hex.centro(Vector2i(via[i][0], via[i][1])), Color(Tema.GIALLO, 0.9)])
 			if via.size() > 1:
 				s.append({"c": Vector2i(via[-1][0], via[-1][1]), "p": via[-1][2], "classe": n["classe"], "lato": n["lato"]})
 		elif mia(n) and not fatte.has(sel) and R.S["fase"] == "fuoco":
+			var scelti := {}
+			for t in occhio["tiri"]:
+				scelti[t[0]] = true
 			for b in R.bersagli(n):
-				var p := Regole.pos(R.parte(b["id"])) if ":" in b["id"] else Regole.pos(R.nave(b["id"]))
-				var scelto: bool = b["id"] in [occhio["laser"], occhio["missile"]]
-				e.append({"c": p, "col": Color(Tema.ROSSO, 0.5 if scelto else 0.18)})
-				if scelto:
+				if b["id"].begins_with("R:") and not scelti.has(b["id"]):
+					continue
+				var p := R.punto(b["id"])
+				e.append({"c": p, "col": Color(Tema.ROSSO, 0.5 if scelti.has(b["id"]) else 0.18)})
+				if scelti.has(b["id"]):
 					l.append([Hex.centro(Regole.pos(n)), Hex.centro(p), Color(Tema.ROSSO, 0.8)])
 	mondo.segna(e, l, s)
 	tavolo.segna(e, l, s)
@@ -637,6 +699,19 @@ func _velo(titolo: String, testo: String, bott: Array, extra: Control = null) ->
 func _mostra_qr() -> void:
 	_velo("Entra col telefono", "Inquadra il codice, oppure apri la pagina dei telefoni e scrivi " + rete.codice + ".", [["Chiudi", _via_velo]], Riquadro.qr(rete))
 
+## La scheda di volo stampata della nave scelta, compilata con quello che le è successo.
+func _mostra_scheda(id := "") -> void:
+	if id == "":
+		id = sel if sel != "" else (mie()[0]["id"] if not mie().is_empty() else R.S["navi"][0]["id"])
+	var navi: Array = R.S["navi"]
+	var i := 0
+	for j in navi.size():
+		if navi[j]["id"] == id:
+			i = j
+	var n: Dictionary = navi[i]
+	var guai := _guai(n)
+	_velo("Scheda di volo: " + n["nome"], ", ".join(guai) if guai else "", [["Precedente", _mostra_scheda.bind(navi[posmod(i - 1, navi.size())]["id"])], ["Successiva", _mostra_scheda.bind(navi[(i + 1) % navi.size()]["id"])], ["Chiudi", _via_velo]], Scheda.new(self, id))
+
 func _chiedi_uscita() -> void:
 	_velo("Tornare al menu?", "La partita resta salvata: la riprendi con «Continua».", [["Resta", _via_velo], ["Esci", func(): uscita.emit()]])
 
@@ -647,7 +722,7 @@ func _fine() -> void:
 	for n in R.S["navi"]:
 		if n["abbatt"]:
 			righe.append("%s: %d" % [n["nome"], n["abbatt"]])
-	_velo("Pareggio" if v == "P" else "Vince " + Regole.LATI[v], "%s, al turno %d.%s" % [str(R.S["motivo"]).capitalize().substr(0, 1) + str(R.S["motivo"]).substr(1), R.S["turno"], "\nAbbattimenti: " + ", ".join(righe) if righe else ""],
+	_velo("Pareggio" if v == "P" else "Vincono i " + Regole.LATI[v], "%s, al turno %d.%s" % [str(R.S["motivo"]).capitalize().substr(0, 1) + str(R.S["motivo"]).substr(1), R.S["turno"], "\nAbbattimenti: " + ", ".join(righe) if righe else ""],
 		[["Rivedi la battaglia", _replay], ["Menu", func(): uscita.emit()]])
 
 func _replay() -> void:

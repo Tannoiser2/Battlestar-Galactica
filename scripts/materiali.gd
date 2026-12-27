@@ -70,16 +70,37 @@ static func modello(nome: String, lato: String, roccia := false) -> Node3D:
 				var radice := Node3D.new()
 				var modello_utente: Node3D = scena.instantiate()
 				radice.add_child(modello_utente)
+				# le navi madri sono grandi quanto il disegno sulla mappa e stanno sotto il piano di volo
 				if file == "stazione":
 					modello_utente.rotation_degrees.z = 90
-					modello_utente.position.y = 1.8
+					_stendi(modello_utente, 19.0)
+				elif file == "galactica":
+					modello_utente.rotation_degrees.y = 180   # prua verso est, come sulla mappa
+					_stendi(modello_utente, 25.0)
 				else:
 					modello_utente.rotation_degrees.y = 180
-					if file == "galactica":
-						modello_utente.position.y = 0.68
 				return radice
 	var n: Node3D = load("res://assets/modelli/%s.glb" % nome).instantiate()
 	for x in n.find_children("*", "MeshInstance3D", true, false):
 		for i in x.mesh.get_surface_count():
 			x.set_surface_override_material(i, dai(x.mesh.surface_get_material(i).resource_name, lato, roccia))
 	return n
+
+## Scala il modello fino a `lungo` unità in pianta, lo centra e ne porta la cima appena sotto il tavolo.
+static func _stendi(m: Node3D, lungo: float) -> void:
+	var box := _ingombro(m, m.transform)
+	var k := lungo / maxf(box.size.x, box.size.z)
+	m.scale *= k
+	box = _ingombro(m, m.transform)
+	m.position -= Vector3(box.get_center().x, box.end.y + 0.05, box.get_center().z)
+
+static func _ingombro(n: Node, t: Transform3D) -> AABB:
+	var box := AABB()
+	if n is MeshInstance3D:
+		box = t * n.mesh.get_aabb()
+	for c in n.get_children():
+		if c is Node3D:
+			var b := _ingombro(c, t * c.transform)
+			if b.size != Vector3.ZERO:
+				box = b if box.size == Vector3.ZERO else box.merge(b)
+	return box

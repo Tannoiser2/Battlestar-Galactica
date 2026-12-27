@@ -44,7 +44,9 @@ func _ready() -> void:
 		if g.velo: break
 		if g.sel != "" and g.pannello.visible:
 			if g.R.S["fase"] == "manovra":
-				g.piano = IA.manovra(g.R, g.R.nave(g.sel), 1, g.R.rng)["piano"]
+				var x := IA.manovra(g.R, g.R.nave(g.sel), 1, g.R.rng)
+				g.piano = x.get("piano", "AAA")
+				g.turbo = x.get("turbo", false)
 				g._conferma()
 			elif not g.fatte.has(g.sel):
 				if not fatte.has("f"):
