@@ -1,7 +1,7 @@
 class_name MappaScansione
 extends RefCounted
 ## Due immagini complete esistenti, registrate sul reticolo stampato.
-const NOMI := ["Cantiere", "Guglia"]
+const NOMI := ["Galactica", "Cylon"]
 const RAGGIO_PX := 46.04
 const ROTAZIONE := PI / 2.0
 const CENTRI := [Vector2(625.5, 846.0), Vector2(625.0, 845.0)]
