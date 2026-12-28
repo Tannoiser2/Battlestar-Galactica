@@ -112,7 +112,7 @@ func prepara(reg: Regia) -> void:
 		mi.mesh = pm
 		var m := StandardMaterial3D.new()
 		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		m.albedo_texture = MappaScansione.texture(fogli[k])
+		m.albedo_texture = MappaScansione.texture("vuoto")  # le navi madri sono i modelli 3D
 		m.albedo_color = Color(0.82, 0.84, 0.9)
 		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		mi.material_override = m

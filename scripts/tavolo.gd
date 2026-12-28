@@ -73,7 +73,12 @@ func _draw() -> void:
 	var fogli: Array = S.get("fogli", ["vuoto"])
 	for k in fogli.size():
 		var r := MappaScansione.rettangolo(k)
-		draw_texture_rect(MappaScansione.texture(fogli[k]), Rect2(sch(r.position), r.size * scala), false, Color(0.9, 0.92, 0.98))
+		var dove := Rect2(sch(r.position), r.size * scala)
+		# sempre il foglio ridisegnato; sopra, solo la sagoma della nave ritagliata dalla scansione
+		draw_texture_rect(MappaScansione.texture("vuoto"), dove, false, Color(0.9, 0.92, 0.98))
+		var sagoma := MappaScansione.sagoma(fogli[k])
+		if sagoma:
+			draw_texture_rect(sagoma, dove, false, Color(0.9, 0.92, 0.98))
 	# il tavolo è diviso in fogli: una linea leggera dove si toccano
 	for k in range(1, fogli.size()):
 		var r := MappaScansione.rettangolo(k)

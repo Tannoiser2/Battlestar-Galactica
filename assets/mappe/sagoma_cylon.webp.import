@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://hx20nyn4o6ks"
-path="res://.godot/imported/foglio_galactica.webp-d7ef1098308f5e32063f788e52a61843.ctex"
+uid="uid://cowwqf2jy2eoi"
+path="res://.godot/imported/sagoma_cylon.webp-b53ca750c26f37d0c17f2e4d1bf6432f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/mappe/foglio_galactica.webp"
-dest_files=["res://.godot/imported/foglio_galactica.webp-d7ef1098308f5e32063f788e52a61843.ctex"]
+source_file="res://assets/mappe/sagoma_cylon.webp"
+dest_files=["res://.godot/imported/sagoma_cylon.webp-b53ca750c26f37d0c17f2e4d1bf6432f.ctex"]
 
 [params]
 

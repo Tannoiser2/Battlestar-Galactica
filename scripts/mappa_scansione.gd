@@ -9,6 +9,15 @@ static func texture(nome: String) -> Texture2D:
 		cache[nome] = load("res://assets/mappe/foglio_%s.webp" % nome)
 	return cache[nome]
 
+## Sagoma della nave base ritagliata dalla scansione (con trasparenza), o null per il foglio di stelle.
+static func sagoma(nome: String) -> Texture2D:
+	if nome == "vuoto":
+		return null
+	var chiave := "sagoma_" + nome
+	if not cache.has(chiave):
+		cache[chiave] = load("res://assets/mappe/sagoma_%s.webp" % nome)
+	return cache[chiave]
+
 ## Rettangolo del foglio k nel mondo (unità di lato dell'esagono).
 static func rettangolo(k: int) -> Rect2:
 	var c0 := Regole.FOGLIO * k
