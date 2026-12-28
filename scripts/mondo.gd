@@ -131,6 +131,9 @@ func prepara(reg: Regia) -> void:
 			g.scale = Vector3(79, 30, 90)
 			g.position = p3(Hex.centro(MappaScansione.riferimento(int(m["foglio"]))) + Vector2(0.4, 0.0), 0.0)
 			alto = 1.0
+		else:
+			# la base stellare cylon: il disco grande quanto il disegno dello scafo, appoggiato sul foglio
+			alto = _base_stellare(nodo, m)
 		for i in m["torrette"].size():
 			var t: Dictionary = m["torrette"][i]
 			var tr := _torretta(m["lato"])
@@ -555,3 +558,48 @@ func gestisci(e: InputEvent) -> void:
 			giro += e.relative.x * 0.25
 			incl += e.relative.y * 0.2
 		_limita()
+
+
+## Modello della base stellare cylon steso sullo scafo disegnato. Restituisce l'altezza del ponte per le torrette.
+func _base_stellare(nodo: Node3D, m: Dictionary) -> float:
+	var minimo := Vector2(INF, INF)
+	var massimo := Vector2(-INF, -INF)
+	for h in m["hex"]:
+		var c := Hex.centro(Vector2i(int(h[0]), int(h[1])))
+		minimo = minimo.min(c)
+		massimo = massimo.max(c)
+	var mezzo := (minimo + massimo) / 2.0
+	var diametro := maxf(massimo.x - minimo.x + Hex.S3, massimo.y - minimo.y + 2.0)
+	var radice := Node3D.new()
+	nodo.add_child(radice)
+	var g: Node3D = load("res://assets/mesh/stazione.glb").instantiate()
+	radice.add_child(g)
+	g.rotation_degrees.z = 90
+	# ingombro del modello già ruotato
+	var box := AABB()
+	var primo := true
+	for x in g.find_children("*", "MeshInstance3D", true, false):
+		var mi := x as MeshInstance3D
+		var t := Transform3D(Basis.from_euler(Vector3(0, 0, deg_to_rad(90))), Vector3.ZERO) * _relativa(mi, g)
+		var b := t * mi.get_aabb()
+		box = b if primo else box.merge(b)
+		primo = false
+	var lato := maxf(box.size.x, box.size.z)
+	var k := diametro / maxf(lato, 0.001)
+	var spessore := minf(box.size.y * k, 1.2)
+	g.scale = Vector3(spessore / maxf(box.size.y * k, 0.001), 1.0, 1.0) * k
+	# dopo la scala: centrato sul disegno, con il fondo sul foglio
+	var ky := spessore / maxf(box.size.y, 0.001)
+	var cx := (box.position.x + box.size.x / 2.0) * k
+	var cz := (box.position.z + box.size.z / 2.0) * k
+	radice.position = p3(mezzo, 0.0) - Vector3(cx, box.position.y * ky, cz)
+	return spessore
+
+func _relativa(n: Node3D, radice: Node3D) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var x: Node = n
+	while x != null and x != radice:
+		if x is Node3D:
+			t = (x as Node3D).transform * t
+		x = x.get_parent()
+	return t

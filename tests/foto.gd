@@ -34,6 +34,14 @@ func _ready() -> void:
 	g._vista(false)
 	await get_tree().process_frame
 	await foto("4_manovra3d")
+	m.mondo.inquadra()
+	await get_tree().create_timer(0.6).timeout
+	await foto("4b_tavolo3d")
+	m.mondo.giro = 40.0
+	m.mondo.incl = 30.0
+	m.mondo.dist = 30.0
+	await get_tree().create_timer(0.6).timeout
+	await foto("4c_basestar3d")
 	g._vista(true)
 	var fatte := {}
 	var giri := 0
