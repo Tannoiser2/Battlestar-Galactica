@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://r23c46ohaa2q"
-path="res://.godot/imported/stazione.glb-e21b50a4b7bd5aeba53897ae8ef4b7f5.scn"
+uid="uid://byfbbf0xfkb8l"
+path="res://.godot/imported/basestar.glb-ac6078be66267642ce243ef32c5004e3.scn"
 
 [deps]
 
-source_file="res://assets/mesh/stazione.glb"
-dest_files=["res://.godot/imported/stazione.glb-e21b50a4b7bd5aeba53897ae8ef4b7f5.scn"]
+source_file="res://assets/mesh/basestar.glb"
+dest_files=["res://.godot/imported/basestar.glb-ac6078be66267642ce243ef32c5004e3.scn"]
 
 [params]
 

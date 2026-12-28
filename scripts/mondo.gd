@@ -124,16 +124,11 @@ func prepara(reg: Regia) -> void:
 		fissi.add_child(nodo)
 		madri[m["id"]] = nodo
 		if m["tipo"] == "galactica":
-			# il modello del Galactica, lungo quanto il disegno sulla mappa e appoggiato sul foglio
-			var g: Node3D = load("res://assets/mesh/galactica.glb").instantiate()
-			nodo.add_child(g)
-			g.rotation_degrees.y = 180
-			# proporzioni del modello: l'altezza segue lunghezza e larghezza, niente schiacciamento
-			g.scale = Vector3(79, 84, 90)
-			g.position = p3(Hex.centro(MappaScansione.riferimento(int(m["foglio"]))) + Vector2(0.4, 0.0), 0.0)
+			# lungo l'asse y del modello: la prua (y+) verso est come sul foglio, il dorso (z+) in alto
+			_nave_madre(nodo, m, "galactica", Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)), 0.0, false)
 		else:
-			# la base stellare cylon: il disco grande quanto il disegno dello scafo, appoggiato sul foglio
-			_base_stellare(nodo, m)
+			# due piatti uniti: il piatto inferiore poggia sul piano col suo bordo, la cupola di sotto resta sotto
+			_nave_madre(nodo, m, "basestar", Basis.IDENTITY, 0.26, true)
 		_campiona(nodo)
 		for i in m["torrette"].size():
 			var t: Dictionary = m["torrette"][i]
@@ -555,41 +550,68 @@ func gestisci(e: InputEvent) -> void:
 		_limita()
 
 
-## Modello della base stellare cylon steso sullo scafo disegnato. Restituisce l'altezza del ponte per le torrette.
-func _base_stellare(nodo: Node3D, m: Dictionary) -> float:
-	var minimo := Vector2(INF, INF)
-	var massimo := Vector2(-INF, -INF)
-	for h in m["hex"]:
-		var c := Hex.centro(Vector2i(int(h[0]), int(h[1])))
-		minimo = minimo.min(c)
-		massimo = massimo.max(c)
-	var mezzo := (minimo + massimo) / 2.0
-	var diametro := maxf(massimo.x - minimo.x + Hex.S3, massimo.y - minimo.y + 2.0)
+## Sagome delle navi madri sul foglio (unità del tavolo dall'angolo del foglio): dove deve stare il modello.
+const SAGOMA := {"galactica": Rect2(6.125, 7.55, 25.0, 10.85), "basestar": Rect2(7.95, 3.375, 20.5, 19.175)}
+
+## Modello di una nave madre girato con `giro`, in scala uniforme sulla sagoma disegnata, centrato su di essa.
+## `fondo` è la frazione dell'altezza che resta sotto il piano della mappa. Con `disegno` il dorso riceve la
+## scansione FASA proiettata dall'alto (per i modelli senza texture).
+func _nave_madre(nodo: Node3D, m: Dictionary, file: String, giro: Basis, fondo: float, disegno: bool) -> void:
 	var radice := Node3D.new()
 	nodo.add_child(radice)
-	var g: Node3D = load("res://assets/mesh/stazione.glb").instantiate()
+	var g: Node3D = load("res://assets/mesh/%s.glb" % file).instantiate()
 	radice.add_child(g)
-	g.rotation_degrees.z = 90
-	# ingombro del modello già ruotato
+	g.basis = giro
 	var box := AABB()
 	var primo := true
 	for x in g.find_children("*", "MeshInstance3D", true, false):
 		var mi := x as MeshInstance3D
-		var t := Transform3D(Basis.from_euler(Vector3(0, 0, deg_to_rad(90))), Vector3.ZERO) * _relativa(mi, g)
-		var b := t * mi.get_aabb()
+		var b := (Transform3D(giro, Vector3.ZERO) * _relativa(mi, g)) * mi.get_aabb()
 		box = b if primo else box.merge(b)
 		primo = false
-	var lato := maxf(box.size.x, box.size.z)
-	var k := diametro / maxf(lato, 0.001)
-	var spessore := box.size.y * k  # proporzioni del modello
-	g.scale = Vector3(spessore / maxf(box.size.y * k, 0.001), 1.0, 1.0) * k
-	# dopo la scala: centrato sul disegno, con il fondo sul foglio
-	var ky := spessore / maxf(box.size.y, 0.001)
-	var cx := (box.position.x + box.size.x / 2.0) * k
-	var cz := (box.position.z + box.size.z / 2.0) * k
-	# il disco poggia sul piano della mappa; il pennone inferiore (il primo quinto) resta sotto
-	radice.position = p3(mezzo, 0.0) - Vector3(cx, (box.position.y + box.size.y * 0.2) * ky, cz)
-	return spessore
+	var r: Rect2 = SAGOMA[file]
+	var k := maxf(r.size.x / box.size.x, r.size.y / box.size.z) if file == "basestar" else r.size.x / box.size.x
+	g.basis = giro.scaled(Vector3.ONE * k)
+	var dove := MappaScansione.rettangolo(int(m["foglio"])).position + r.get_center()
+	var c := box.get_center() * k
+	radice.position = p3(dove, 0.0) - Vector3(c.x, (box.position.y + box.size.y * fondo) * k, c.z)
+	if disegno:
+		var mat := ShaderMaterial.new()
+		mat.shader = _shader_dorso()
+		var fr := MappaScansione.rettangolo(int(m["foglio"]))
+		mat.set_shader_parameter("scansione", MappaScansione.sagoma("cylon"))
+		mat.set_shader_parameter("origine", fr.position)
+		mat.set_shader_parameter("misura", fr.size)
+		for x in g.find_children("*", "MeshInstance3D", true, false):
+			(x as MeshInstance3D).material_override = mat
+
+static var _sh: Shader
+## Scafo grigio con il disegno della scansione proiettato dall'alto sulle facce rivolte in su.
+static func _shader_dorso() -> Shader:
+	if _sh == null:
+		_sh = Shader.new()
+		_sh.code = """shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D scansione : source_color, filter_linear_mipmap;
+uniform vec2 origine;
+uniform vec2 misura;
+varying vec3 mondo;
+varying vec3 nmondo;
+void vertex() {
+	mondo = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	nmondo = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	vec2 uv = (mondo.xz - origine) / misura;
+	vec4 t = texture(scansione, uv);
+	float su = smoothstep(0.15, 0.6, nmondo.y) * t.a;
+	vec3 base = vec3(0.46, 0.47, 0.5);
+	ALBEDO = mix(base, t.rgb * 0.72, su);
+	ROUGHNESS = 0.8;
+	METALLIC = 0.1;
+}
+"""
+	return _sh
 
 func _relativa(n: Node3D, radice: Node3D) -> Transform3D:
 	var t := Transform3D.IDENTITY
