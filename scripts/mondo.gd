@@ -124,11 +124,11 @@ func prepara(reg: Regia) -> void:
 		fissi.add_child(nodo)
 		madri[m["id"]] = nodo
 		if m["tipo"] == "galactica":
-			# lungo l'asse y del modello: la prua (y+) verso est come sul foglio, il dorso (z+) in alto
-			_nave_madre(nodo, m, "galactica", Basis(Vector3(0, 0, 1), Vector3(1, 0, 0), Vector3(0, 1, 0)), 0.0, false)
+			# lungo l'asse x del modello, girato per avere la prua verso est come sul foglio; metà sopra e metà sotto il piano
+			_nave_madre(nodo, m, "galactica", Basis(Vector3.UP, PI), 0.5, false)
 		else:
-			# due piatti uniti: il piatto inferiore poggia sul piano col suo bordo, la cupola di sotto resta sotto
-			_nave_madre(nodo, m, "basestar", Basis.IDENTITY, 0.26, true)
+			# due piatti uniti: metà sopra e metà sotto il piano della mappa
+			_nave_madre(nodo, m, "basestar", Basis.IDENTITY, 0.5, true)
 		_campiona(nodo)
 		for i in m["torrette"].size():
 			var t: Dictionary = m["torrette"][i]
