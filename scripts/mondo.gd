@@ -570,11 +570,15 @@ func _nave_madre(nodo: Node3D, m: Dictionary, file: String, giro: Basis, fondo: 
 		box = b if primo else box.merge(b)
 		primo = false
 	var r: Rect2 = SAGOMA[file]
-	var k := maxf(r.size.x / box.size.x, r.size.y / box.size.z) if file == "basestar" else r.size.x / box.size.x
-	g.basis = giro.scaled(Vector3.ONE * k)
+	# la base stella in scala uniforme; il Galactica lungo e largo quanto il disegno (altezza in proporzione alla lunghezza)
+	var k := maxf(r.size.x / box.size.x, r.size.y / box.size.z)
+	var sc := Vector3.ONE * k
+	if file == "galactica":
+		sc = Vector3(r.size.x / box.size.x, r.size.x / box.size.x, r.size.y / box.size.z)
+	g.basis = Basis.from_scale(sc) * giro
 	var dove := MappaScansione.rettangolo(int(m["foglio"])).position + r.get_center()
-	var c := box.get_center() * k
-	radice.position = p3(dove, 0.0) - Vector3(c.x, (box.position.y + box.size.y * fondo) * k, c.z)
+	var c := box.get_center() * sc
+	radice.position = p3(dove, 0.0) - Vector3(c.x, (box.position.y + box.size.y * fondo) * sc.y, c.z)
 	if disegno:
 		var mat := ShaderMaterial.new()
 		mat.shader = _shader_dorso()
