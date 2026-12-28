@@ -138,7 +138,8 @@ func prepara(reg: Regia) -> void:
 		for i in m["torrette"].size():
 			var t: Dictionary = m["torrette"][i]
 			var tr := _torretta(m["lato"])
-			tr.position = p3(Hex.centro(Regole.pos(t)), altezza(Hex.centro(Regole.pos(t))) - 0.05)
+			# attaccata al modello: sul punto dello scafo più vicino al centro dell'esagono
+			tr.position = attacca(Hex.centro(Regole.pos(t))) - Vector3(0, 0.04, 0)
 			nodo.add_child(tr)
 			torrette["%s:T%d" % [m["id"], i]] = tr
 		for i in m["baie"].size():
@@ -150,7 +151,7 @@ func prepara(reg: Regia) -> void:
 				f.initial_velocity_max = 1.1
 				f.emitting = false
 				var hb := Hex.centro(Vector2i(m["baie"][i]["hex"][j][0], m["baie"][i]["hex"][j][1]))
-				f.position = p3(hb, altezza(hb) + 0.1)
+				f.position = attacca(hb) + Vector3(0, 0.1, 0)
 				nodo.add_child(f)
 				fuochi["%s:B%d:%d" % [m["id"], i, j]] = f
 		for i in m["tubi"].size():
@@ -160,7 +161,7 @@ func prepara(reg: Regia) -> void:
 			f.initial_velocity_min = 0.4
 			f.initial_velocity_max = 1.1
 			f.emitting = false
-			f.position = p3(Hex.centro(Regole.pos(m["tubi"][i])), altezza(Hex.centro(Regole.pos(m["tubi"][i]))) + 0.1)
+			f.position = attacca(Hex.centro(Regole.pos(m["tubi"][i]))) + Vector3(0, 0.1, 0)
 			nodo.add_child(f)
 			fuochi["%s:U%d" % [m["id"], i]] = f
 	_rocce(S)
@@ -204,7 +205,8 @@ func prepara(reg: Regia) -> void:
 
 ## quota di volo dei caccia, appena sopra il tavolo (sopra le navi madri salgono sullo scafo)
 const QUOTA := 0.55
-## altezza delle navi madri, a celle di 0.5 unità (dal modello 3D)
+## altezza delle navi madri, a celle di un quarto d'unità (dal modello 3D)
+const RES := 4.0
 var suolo := {}
 var torrette := {}
 var fuochi := {}
@@ -585,7 +587,8 @@ func _base_stellare(nodo: Node3D, m: Dictionary) -> float:
 	var ky := spessore / maxf(box.size.y, 0.001)
 	var cx := (box.position.x + box.size.x / 2.0) * k
 	var cz := (box.position.z + box.size.z / 2.0) * k
-	radice.position = p3(mezzo, 0.0) - Vector3(cx, box.position.y * ky, cz)
+	# il disco poggia sul piano della mappa; il pennone inferiore (il primo quinto) resta sotto
+	radice.position = p3(mezzo, 0.0) - Vector3(cx, (box.position.y + box.size.y * 0.2) * ky, cz)
 	return spessore
 
 func _relativa(n: Node3D, radice: Node3D) -> Transform3D:
@@ -600,7 +603,7 @@ func _relativa(n: Node3D, radice: Node3D) -> Transform3D:
 
 ## Altezza delle navi madri nel punto p del tavolo (0 fuori dagli scafi).
 func altezza(p: Vector2, intorno := true) -> float:
-	var c := Vector2i(floori(p.x * 2.0), floori(p.y * 2.0))
+	var c := Vector2i(floori(p.x * RES), floori(p.y * RES))
 	if not intorno:
 		return suolo.get(c, 0.0)
 	var h := 0.0
@@ -608,6 +611,27 @@ func altezza(p: Vector2, intorno := true) -> float:
 		for dy in [-1, 0, 1]:
 			h = maxf(h, suolo.get(c + Vector2i(dx, dy), 0.0))
 	return h
+
+## Punto dello scafo più vicino a p (in pianta), con la sua quota: lì si attaccano torrette e fuochi.
+func attacca(p: Vector2) -> Vector3:
+	var c := Vector2i(floori(p.x * RES), floori(p.y * RES))
+	if suolo.get(c, 0.0) > 0.05:
+		return p3(p, suolo[c])
+	var meglio := Vector2i(-99999, 0)
+	var dm := INF
+	var r := int(1.6 * RES)
+	for dx in range(-r, r + 1):
+		for dy in range(-r, r + 1):
+			var k := c + Vector2i(dx, dy)
+			if suolo.get(k, 0.0) > 0.05:
+				var dd := dx * dx + dy * dy
+				if dd < dm:
+					dm = dd
+					meglio = k
+	if meglio.x == -99999:
+		return p3(p, 0.0)
+	var q := (Vector2(meglio) + Vector2(0.5, 0.5)) / RES
+	return p3(q, suolo[meglio])
 
 ## Registra la quota più alta dei modelli di una nave madre, cella per cella.
 func _campiona(nodo: Node3D) -> void:
@@ -630,7 +654,7 @@ func _campiona(nodo: Node3D) -> void:
 				_alza((w[idx[i]] + w[idx[i + 1]] + w[idx[i + 2]]) / 3.0)
 
 func _alza(q: Vector3) -> void:
-	var c := Vector2i(floori(q.x * 2.0), floori(q.z * 2.0))
+	var c := Vector2i(floori(q.x * RES), floori(q.z * RES))
 	if q.y > suolo.get(c, 0.0):
 		suolo[c] = q.y
 
