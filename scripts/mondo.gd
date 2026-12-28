@@ -96,6 +96,7 @@ func prepara(reg: Regia) -> void:
 			c.queue_free()
 	navi.clear()
 	madri.clear()
+	suolo.clear()   # le quote degli scafi della partita precedente non devono restare
 	spari.clear()
 	torrette.clear()
 	fuochi.clear()
@@ -313,7 +314,7 @@ func _process(d: float) -> void:
 		x["n"].get_child(0).rotation.y = -deg_to_rad(o["a"])
 		var c: Node3D = x["corpo"]
 		# sopra uno scafo il caccia sale dolcemente, poi riscende
-		var voluta := maxf(QUOTA, altezza(o["p"]) + 0.45)
+		var voluta := maxf(QUOTA, altezza(o["p"], false) + 0.45)
 		x["y"] = lerpf(x["y"], voluta, 1.0 - exp(-d * 6.0)) if o["vola"] else voluta
 		c.position.y = x["y"]
 		c.basis = (Basis(Vector3.UP, -deg_to_rad(o["a"])) * Basis(Vector3.RIGHT, deg_to_rad(o["roll"]))).scaled(Vector3.ONE * 1.25)
@@ -598,8 +599,10 @@ func _relativa(n: Node3D, radice: Node3D) -> Transform3D:
 
 
 ## Altezza delle navi madri nel punto p del tavolo (0 fuori dagli scafi).
-func altezza(p: Vector2) -> float:
+func altezza(p: Vector2, intorno := true) -> float:
 	var c := Vector2i(floori(p.x * 2.0), floori(p.y * 2.0))
+	if not intorno:
+		return suolo.get(c, 0.0)
 	var h := 0.0
 	for dx in [-1, 0, 1]:
 		for dy in [-1, 0, 1]:
@@ -654,7 +657,7 @@ func _scia(x: Dictionary, id: String) -> void:
 	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
 	for i in punti.size():
 		var p2: Vector2 = punti[i][0]
-		var p := p3(p2, maxf(QUOTA, altezza(p2) + 0.45) - 0.05)
+		var p := p3(p2, maxf(QUOTA, altezza(p2, false) + 0.45) - 0.05)
 		var a := clampf(1.0 - (adesso - float(punti[i][1])) / Regia.SCIA, 0.0, 1.0)
 		var dv: Vector2 = punti[mini(i + 1, punti.size() - 1)][0] - punti[maxi(i - 1, 0)][0]
 		var lato := Vector3(-dv.y, 0, dv.x).normalized() * (0.05 + 0.17 * a)
