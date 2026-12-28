@@ -22,6 +22,7 @@ var _sparati := -1
 
 func imposta(reg: Regole) -> void:
 	R = reg
+	_curve.clear()
 	tempo = R.S["storia"].size()
 	fino = tempo
 	vel = 0.0
@@ -71,6 +72,7 @@ func _spari(k: int, passo: float) -> void:
 		coda.append([t + 1.0, {"madre": R.S["storia"][k]["madre"]}])
 
 func avvia_replay() -> void:
+	_curve.clear()
 	caduti.clear()
 	coda.clear()
 	attivi.clear()
@@ -90,8 +92,13 @@ func ferma_replay() -> void:
 	imposta(R)
 	finito.emit()
 
+## scie del replay, condivise dalle due viste: id -> [[punto sul piano, orologio]]
+var scie := {}
+const SCIA := 2.2
+
 func _process(d: float) -> void:
 	orologio += d
+	_scie()
 	if not _occupata:
 		return
 	if tempo < fino:
@@ -146,7 +153,7 @@ func _via(id: String, k: int) -> Array:
 
 ## Dove si trova adesso qualcosa: {p: Vector2 sul piano, a: angolo in gradi, rollio, beccheggio, vista, boost}
 func dove(id: String) -> Dictionary:
-	var o := {"p": Vector2.ZERO, "a": 0.0, "roll": 0.0, "bec": 0.0, "vista": true, "boost": 0.0, "vola": false}
+	var o := {"p": Vector2.ZERO, "a": 0.0, "roll": 0.0, "bec": 0.0, "vista": true, "boost": 0.0, "vola": false, "passi": 0}
 	if id.begins_with("A:"):
 		o["p"] = Hex.centro(R.pos_di(id))
 		return o
@@ -177,27 +184,108 @@ func dove(id: String) -> Dictionary:
 	o["vista"] = not caduti.has(id)
 	var u := clampf(tempo - k, 0.0, 1.0)
 	o["boost"] = 1.0 if R.S["storia"][k]["boost"].has(id) else 0.0
-	var cp := func(x): return Hex.centro(Vector2i(x[0], x[1]))
-	if via.size() == 1:
-		o["p"] = cp.call(via[0])
-		o["a"] = Hex.angolo(via[0][2])
+	var cv := _curva(id, k)
+	o["passi"] = cv["passi"]
+	var lens: PackedFloat32Array = cv["lens"]
+	var pts: PackedVector2Array = cv["pts"]
+	var a_fine := Hex.angolo(int(via[-1][2]))
+	if cv["L"] < 0.01:
+		# solo virate sul posto: la prua gira piano
+		o["p"] = pts[0]
+		o["a"] = rad_to_deg(lerp_angle(deg_to_rad(Hex.angolo(int(via[0][2]))), deg_to_rad(a_fine), smoothstep(0.0, 1.0, u)))
 		return o
 	o["vola"] = u < 1.0
-	var f := u * (via.size() - 1)
-	var i := mini(int(f), via.size() - 2)
-	var w := f - i
-	var prima := _via(id, k - 1)
-	var dopo := _via(id, k + 1) if replay else []
-	var p1: Vector2 = cp.call(via[i])
-	var p2: Vector2 = cp.call(via[i + 1])
-	var p0: Vector2 = cp.call(via[i - 1]) if i > 0 else cp.call(prima[-2]) if prima.size() > 1 else p1 - Vector2.from_angle(deg_to_rad(Hex.angolo(via[0][2]))) * 1.7
-	var p3: Vector2 = cp.call(via[i + 2]) if i + 2 < via.size() else cp.call(dopo[1]) if dopo.size() > 1 else p2 + Vector2.from_angle(deg_to_rad(Hex.angolo(via[-1][2]))) * 1.7
-	o["p"] = p1.cubic_interpolate(p2, p0, p3, w)
-	var a1 := deg_to_rad(Hex.angolo(via[i][2]))
-	var a2 := deg_to_rad(Hex.angolo(via[i + 1][2]))
-	if p1 == p2:
-		o["a"] = rad_to_deg(a1) if w < 1.0 else rad_to_deg(a2)
-	else:
-		o["a"] = rad_to_deg(lerp_angle(a1, a2, smoothstep(0.0, 1.0, w)))
-		o["roll"] = rad_to_deg(angle_difference(a1, a2)) * sin(PI * w) * 0.6
+	# velocità costante lungo la curva, così il replay scorre senza strappi
+	var sd: float = u * cv["L"]
+	var j := lens.bsearch(sd)
+	j = clampi(j, 1, pts.size() - 1)
+	var w := (sd - lens[j - 1]) / maxf(lens[j] - lens[j - 1], 0.0001)
+	o["p"] = pts[j - 1].lerp(pts[j], w)
+	# prua lungo la tangente della traiettoria, mediata su un tratto per non tremolare
+	var t := _tangente(pts, lens, sd)
+	var a := t.angle()
+	# alla fine si allinea con la prua registrata
+	var b := smoothstep(0.85, 1.0, u)
+	a = lerp_angle(a, deg_to_rad(a_fine), b)
+	o["a"] = rad_to_deg(a)
+	# rollio dolce, proporzionale alla curvatura e limitato
+	var t2 := _tangente(pts, lens, minf(sd + 0.9, cv["L"]))
+	var t1 := _tangente(pts, lens, maxf(sd - 0.9, 0.0))
+	o["roll"] = clampf(rad_to_deg(angle_difference(t1.angle(), t2.angle())) * 0.35, -18.0, 18.0) * (1.0 - b)
 	return o
+
+var _curve := {}
+
+## Traiettoria liscia del turno k: punti campionati e lunghezze cumulate (in cache).
+func _curva(id: String, k: int) -> Dictionary:
+	var chiave := "%s:%d:%d" % [id, k, 1 if replay else 0]
+	if _curve.has(chiave):
+		return _curve[chiave]
+	var via := _via(id, k)
+	var cp := func(x): return Hex.centro(Vector2i(x[0], x[1]))
+	var nodi: Array[Vector2] = []
+	for x in via:
+		var c: Vector2 = cp.call(x)
+		if nodi.is_empty() or nodi[-1].distance_to(c) > 0.01:
+			nodi.append(c)
+	var pts := PackedVector2Array()
+	var lens := PackedFloat32Array()
+	if nodi.size() < 2:
+		pts.append(nodi[0] if not nodi.is_empty() else Vector2.ZERO)
+		lens.append(0.0)
+		var v0 := {"pts": pts, "lens": lens, "L": 0.0, "passi": 0}
+		_curve[chiave] = v0
+		return v0
+	# punti di controllo agli estremi: dalla prua di partenza e di arrivo, così si entra e si esce dritti
+	var d0 := Vector2.from_angle(deg_to_rad(Hex.angolo(int(via[0][2]))))
+	var d1 := Vector2.from_angle(deg_to_rad(Hex.angolo(int(via[-1][2]))))
+	var ctrl: Array[Vector2] = [nodi[0] - d0 * 1.7]
+	ctrl.append_array(nodi)
+	ctrl.append(nodi[-1] + d1 * 1.7)
+	var tot := 0.0
+	for i in range(1, ctrl.size() - 2):
+		for n in 10:
+			var w := n / 10.0
+			var q := ctrl[i].cubic_interpolate(ctrl[i + 1], ctrl[i - 1], ctrl[i + 2], w)
+			if not pts.is_empty():
+				tot += pts[-1].distance_to(q)
+			pts.append(q)
+			lens.append(tot)
+	tot += pts[-1].distance_to(nodi[-1])
+	pts.append(nodi[-1])
+	lens.append(tot)
+	var v := {"pts": pts, "lens": lens, "L": tot, "passi": nodi.size() - 1}
+	_curve[chiave] = v
+	return v
+
+func _tangente(pts: PackedVector2Array, lens: PackedFloat32Array, sd: float) -> Vector2:
+	var L := lens[-1]
+	var pa := _al(pts, lens, maxf(sd - 0.35, 0.0))
+	var pb := _al(pts, lens, minf(sd + 0.35, L))
+	var t := pb - pa
+	return t if t.length() > 0.0001 else (pts[-1] - pts[0])
+
+func _al(pts: PackedVector2Array, lens: PackedFloat32Array, sd: float) -> Vector2:
+	var j := clampi(lens.bsearch(sd), 1, pts.size() - 1)
+	var w := (sd - lens[j - 1]) / maxf(lens[j] - lens[j - 1], 0.0001)
+	return pts[j - 1].lerp(pts[j], clampf(w, 0.0, 1.0))
+
+
+## Aggiorna le scie: punti nuovi mentre i caccia volano nel replay, i vecchi sfumano e se ne vanno.
+func _scie() -> void:
+	if R == null:
+		return
+	if not replay:
+		scie.clear()
+		return
+	for n in R.S["navi"]:
+		var id: String = n["id"]
+		var pts: Array = scie.get(id, [])
+		var o := dove(id)
+		if o["vista"] and (pts.is_empty() or (pts[-1][0] as Vector2).distance_to(o["p"]) > 0.12):
+			if not pts.is_empty() and (pts[-1][0] as Vector2).distance_to(o["p"]) > 3.0:
+				pts.clear()   # salto (rientro dal tubo, cambio di turno senza volo): niente nastro attraverso il tavolo
+			pts.append([o["p"], orologio])
+		while not pts.is_empty() and orologio - float(pts[0][1]) > SCIA:
+			pts.pop_front()
+		scie[id] = pts

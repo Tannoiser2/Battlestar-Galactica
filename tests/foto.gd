@@ -84,11 +84,11 @@ func _ready() -> void:
 	g._replay()
 	g.set_process(false)
 	var visti := 0
-	while g.regia.occupata() and visti < 2:
+	while g.regia.occupata() and visti < 4:
 		await get_tree().process_frame
-		if g.regia.tempo > 2.4 + visti * 1.7:
+		if g.regia.tempo > 1.5 + visti * 0.9:
 			visti += 1
-			g._vista(visti == 2)
+			g._vista(visti % 2 == 0)
 			await get_tree().process_frame
 			await foto("9_replay%d" % visti)
 	print("FINITO")

@@ -122,22 +122,22 @@ func prepara(reg: Regia) -> void:
 		var nodo := Node3D.new()
 		fissi.add_child(nodo)
 		madri[m["id"]] = nodo
-		var alto := 0.0
 		if m["tipo"] == "galactica":
 			# il modello del Galactica, lungo quanto il disegno sulla mappa e appoggiato sul foglio
 			var g: Node3D = load("res://assets/mesh/galactica.glb").instantiate()
 			nodo.add_child(g)
 			g.rotation_degrees.y = 180
-			g.scale = Vector3(79, 30, 90)
+			# proporzioni del modello: l'altezza segue lunghezza e larghezza, niente schiacciamento
+			g.scale = Vector3(79, 84, 90)
 			g.position = p3(Hex.centro(MappaScansione.riferimento(int(m["foglio"]))) + Vector2(0.4, 0.0), 0.0)
-			alto = 1.0
 		else:
 			# la base stellare cylon: il disco grande quanto il disegno dello scafo, appoggiato sul foglio
-			alto = _base_stellare(nodo, m)
+			_base_stellare(nodo, m)
+		_campiona(nodo)
 		for i in m["torrette"].size():
 			var t: Dictionary = m["torrette"][i]
 			var tr := _torretta(m["lato"])
-			tr.position = p3(Hex.centro(Regole.pos(t)), alto)
+			tr.position = p3(Hex.centro(Regole.pos(t)), altezza(Hex.centro(Regole.pos(t))) - 0.05)
 			nodo.add_child(tr)
 			torrette["%s:T%d" % [m["id"], i]] = tr
 		for i in m["baie"].size():
@@ -148,7 +148,8 @@ func prepara(reg: Regia) -> void:
 				f.initial_velocity_min = 0.4
 				f.initial_velocity_max = 1.1
 				f.emitting = false
-				f.position = p3(Hex.centro(Vector2i(m["baie"][i]["hex"][j][0], m["baie"][i]["hex"][j][1])), 0.1)
+				var hb := Hex.centro(Vector2i(m["baie"][i]["hex"][j][0], m["baie"][i]["hex"][j][1]))
+				f.position = p3(hb, altezza(hb) + 0.1)
 				nodo.add_child(f)
 				fuochi["%s:B%d:%d" % [m["id"], i, j]] = f
 		for i in m["tubi"].size():
@@ -158,39 +159,15 @@ func prepara(reg: Regia) -> void:
 			f.initial_velocity_min = 0.4
 			f.initial_velocity_max = 1.1
 			f.emitting = false
-			f.position = p3(Hex.centro(Regole.pos(m["tubi"][i])), 0.1)
+			f.position = p3(Hex.centro(Regole.pos(m["tubi"][i])), altezza(Hex.centro(Regole.pos(m["tubi"][i]))) + 0.1)
 			nodo.add_child(f)
 			fuochi["%s:U%d" % [m["id"], i]] = f
 	_rocce(S)
 	for s in S["navi"]:
 		var o := Node3D.new()
 		fissi.add_child(o)
-		# la pedina originale sul tavolo, sotto la miniatura
-		var ped := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2(1.95, 1.95)
-		qm.orientation = PlaneMesh.FACE_Y
-		ped.mesh = qm
-		var pmat := StandardMaterial3D.new()
-		pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		pmat.albedo_texture = Tavolo.pedina(s["classe"])
-		pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		pmat.albedo_color = Color(0.85, 0.85, 0.88)
-		ped.material_override = pmat
-		ped.position.y = 0.02
-		o.add_child(ped)
 		var corpo := Materiali.modello(s["classe"], s["lato"])
 		o.add_child(corpo)
-		var asta := MeshInstance3D.new()
-		var cy := CylinderMesh.new()
-		cy.top_radius = 0.015
-		cy.bottom_radius = 0.015
-		cy.height = QUOTA
-		cy.radial_segments = 4
-		asta.mesh = cy
-		asta.position.y = QUOTA / 2
-		asta.material_override = mat(Color(Tema.lato(s["lato"]), 0.5))
-		o.add_child(asta)
 		var base := MeshInstance3D.new()
 		base.mesh = esagono(0.95, 0.07)
 		base.position.y = 0.03
@@ -216,11 +193,18 @@ func prepara(reg: Regia) -> void:
 		fumo.emitting = false
 		o.add_child(fumo)
 		fumo.position.y = QUOTA
-		navi[s["id"]] = {"n": o, "corpo": corpo, "fiamme": fiamme, "fumo": fumo}
+		var scia := MeshInstance3D.new()
+		scia.mesh = ImmediateMesh.new()
+		scia.material_override = _mat_scia(Tema.lato(s["lato"]))
+		scia.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fx.add_child(scia)
+		navi[s["id"]] = {"n": o, "corpo": corpo, "fiamme": fiamme, "fumo": fumo, "scia": scia, "y": QUOTA}
 	inquadra()
 
-## quota di volo dei caccia: sopra lo scafo del Galactica, così si vedono sempre
-const QUOTA := 2.1
+## quota di volo dei caccia, appena sopra il tavolo (sopra le navi madri salgono sullo scafo)
+const QUOTA := 0.55
+## altezza delle navi madri, a celle di 0.5 unità (dal modello 3D)
+var suolo := {}
 var torrette := {}
 var fuochi := {}
 var rocce_nodi := []
@@ -328,12 +312,17 @@ func _process(d: float) -> void:
 		x["n"].position = p3(o["p"])
 		x["n"].get_child(0).rotation.y = -deg_to_rad(o["a"])
 		var c: Node3D = x["corpo"]
-		c.position.y = QUOTA + sin(regia.orologio * 1.6 + hash(id) % 7) * 0.04
+		# sopra uno scafo il caccia sale dolcemente, poi riscende
+		var voluta := maxf(QUOTA, altezza(o["p"]) + 0.45)
+		x["y"] = lerpf(x["y"], voluta, 1.0 - exp(-d * 6.0)) if o["vola"] else voluta
+		c.position.y = x["y"]
 		c.basis = (Basis(Vector3.UP, -deg_to_rad(o["a"])) * Basis(Vector3.RIGHT, deg_to_rad(o["roll"]))).scaled(Vector3.ONE * 1.25)
+		# fiamma lunga quanto il movimento del turno: più caselle, più spinta
+		var lf: float = (0.3 + 0.2 * mini(int(o["passi"]), 9) if o["vola"] else 0.15) * randf_range(0.9, 1.08)
 		for f in x["fiamme"]:
-			var l: float = (0.7 + o["boost"] * 0.8 if o["vola"] else 0.15) * randf_range(0.88, 1.1)
-			f.scale = Vector3(1, l, 1)
-			f.position = Vector3(-0.62 - l / 2, 0, f.get_meta("z"))
+			f.scale = Vector3(1, lf, 1)
+			f.position = Vector3(-0.62 - lf / 2, 0, f.get_meta("z"))
+		_scia(x, id)
 		x["fumo"].emitting = o["vista"] and regia.pv.get(id, 99) <= 12
 	var S := regia.R.S
 	for m in S["madri"]:
@@ -381,7 +370,10 @@ func _process(d: float) -> void:
 			s["n"].look_at(q + dir, Vector3.UP if absf(dir.normalized().y) < 0.98 else Vector3.RIGHT)
 
 func _punto(id: String) -> Vector3:
-	return p3(regia.dove(id)["p"], QUOTA if not ":" in id else 0.3)
+	var p: Vector2 = regia.dove(id)["p"]
+	if navi.has(id):
+		return p3(p, navi[id]["y"])
+	return p3(p, altezza(p) + 0.3)
 
 func _sparo(c: Dictionary, dur: float) -> void:
 	if not visible:
@@ -502,7 +494,7 @@ func segna(esag: Array, linee: Array, sagome := []) -> void:
 		for x in n.find_children("*", "MeshInstance3D", true, false):
 			x.material_override = mm
 		segni.add_child(n)
-		n.position = p3(Hex.centro(s["c"]), QUOTA)
+		n.position = p3(Hex.centro(s["c"]), maxf(QUOTA, altezza(Hex.centro(s["c"])) + 0.45))
 		n.rotation_degrees.y = -60.0 * s["p"]
 		n.scale = Vector3.ONE * 1.25
 
@@ -586,7 +578,7 @@ func _base_stellare(nodo: Node3D, m: Dictionary) -> float:
 		primo = false
 	var lato := maxf(box.size.x, box.size.z)
 	var k := diametro / maxf(lato, 0.001)
-	var spessore := minf(box.size.y * k, 1.2)
+	var spessore := box.size.y * k  # proporzioni del modello
 	g.scale = Vector3(spessore / maxf(box.size.y * k, 0.001), 1.0, 1.0) * k
 	# dopo la scala: centrato sul disegno, con il fondo sul foglio
 	var ky := spessore / maxf(box.size.y, 0.001)
@@ -603,3 +595,72 @@ func _relativa(n: Node3D, radice: Node3D) -> Transform3D:
 			t = (x as Node3D).transform * t
 		x = x.get_parent()
 	return t
+
+
+## Altezza delle navi madri nel punto p del tavolo (0 fuori dagli scafi).
+func altezza(p: Vector2) -> float:
+	var c := Vector2i(floori(p.x * 2.0), floori(p.y * 2.0))
+	var h := 0.0
+	for dx in [-1, 0, 1]:
+		for dy in [-1, 0, 1]:
+			h = maxf(h, suolo.get(c + Vector2i(dx, dy), 0.0))
+	return h
+
+## Registra la quota più alta dei modelli di una nave madre, cella per cella.
+func _campiona(nodo: Node3D) -> void:
+	for x in nodo.find_children("*", "MeshInstance3D", true, false):
+		var mi := x as MeshInstance3D
+		if mi.mesh == null:
+			continue
+		var t := _relativa(mi, fissi)
+		for si in mi.mesh.get_surface_count():
+			var arr := mi.mesh.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+			var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+			var w := PackedVector3Array()
+			w.resize(v.size())
+			for i in v.size():
+				w[i] = t * v[i]
+				_alza(w[i])
+			# anche i centri dei triangoli, per non lasciare buchi sulle facce grandi
+			for i in range(0, idx.size() - 2, 3):
+				_alza((w[idx[i]] + w[idx[i + 1]] + w[idx[i + 2]]) / 3.0)
+
+func _alza(q: Vector3) -> void:
+	var c := Vector2i(floori(q.x * 2.0), floori(q.z * 2.0))
+	if q.y > suolo.get(c, 0.0):
+		suolo[c] = q.y
+
+## Materiale della scia: colore del lato, trasparenza dai vertici, luce che si somma.
+func _mat_scia(c: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.no_depth_test = false
+	m.albedo_color = Color(c.lightened(0.25), 1.0)
+	return m
+
+## Scia nel replay: un nastro dietro al caccia che sfuma poco alla volta.
+func _scia(x: Dictionary, id: String) -> void:
+	var punti: Array = regia.scie.get(id, [])
+	var adesso := regia.orologio
+	var im: ImmediateMesh = x["scia"].mesh
+	im.clear_surfaces()
+	if punti.size() < 2:
+		return
+	im.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for i in punti.size():
+		var p2: Vector2 = punti[i][0]
+		var p := p3(p2, maxf(QUOTA, altezza(p2) + 0.45) - 0.05)
+		var a := clampf(1.0 - (adesso - float(punti[i][1])) / Regia.SCIA, 0.0, 1.0)
+		var dv: Vector2 = punti[mini(i + 1, punti.size() - 1)][0] - punti[maxi(i - 1, 0)][0]
+		var lato := Vector3(-dv.y, 0, dv.x).normalized() * (0.05 + 0.17 * a)
+		var col := Color(1, 1, 1, a * 0.75)
+		im.surface_set_color(col)
+		im.surface_add_vertex(p - lato)
+		im.surface_set_color(col)
+		im.surface_add_vertex(p + lato)
+	im.surface_end()

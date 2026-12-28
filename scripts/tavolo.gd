@@ -100,6 +100,14 @@ func _draw() -> void:
 		draw_line(sch(l[0]), sch(l[1]), l[2], maxf(3.0, scala * 0.1), true)
 	for s in sagome:
 		_img(s["classe"], sch(Hex.centro(s["c"])), 60.0 * s["p"], scala * 1.7, Color(1, 1, 1, 0.5))
+	# scie del replay, sotto le pedine: sfumano poco alla volta
+	var adesso := regia.orologio
+	for n in S["navi"]:
+		var pts: Array = regia.scie.get(n["id"], [])
+		var cs := Tema.lato(n["lato"]).lightened(0.25)
+		for i in range(1, pts.size()):
+			var a := clampf(1.0 - (adesso - float(pts[i][1])) / Regia.SCIA, 0.0, 1.0)
+			draw_line(sch(pts[i - 1][0]), sch(pts[i][0]), Color(cs, a * 0.65), scala * (0.08 + 0.22 * a), true)
 	var pile := {}
 	for n in S["navi"]:
 		var o := regia.dove(n["id"])
@@ -114,7 +122,9 @@ func _draw() -> void:
 		var a := deg_to_rad(o["a"])
 		var v := Vector2.from_angle(a)
 		if o["vola"]:
-			draw_line(p - v * scala * 0.7, p - v * scala * (1.2 + o["boost"] * 0.9), Color(1.0, 0.75, 0.4, 0.55), scala * 0.2, true)
+			# fiamma lunga quanto il movimento del turno
+			var lf := 0.35 + 0.18 * mini(int(o["passi"]), 9)
+			draw_line(p - v * scala * 0.7, p - v * scala * (0.7 + lf), Color(1.0, 0.75, 0.4, 0.55), scala * 0.2, true)
 		var lato := scala * 1.72
 		draw_colored_polygon(_es(p + Vector2(2, 3), lato * 0.5).slice(0, 6), Color(0, 0, 0, 0.5))
 		_img(n["classe"], p, o["a"], lato, Color(1, 1, 1, 0.55) if n["dove"] == "tubo" else Color.WHITE)
@@ -229,3 +239,4 @@ func gestisci(e: InputEvent) -> void:
 	elif e is InputEventMouseMotion and _tasto:
 		_mosso += e.relative.length()
 		orig += e.relative
+
